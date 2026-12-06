@@ -1,0 +1,21 @@
+{
+  "title": "Example revision notes",
+  "tagline": "A small example of what the kit produces: short topic pages with worked examples and graded practice, a summary with flashcards, checklists, a mixed practice paper and a revision plan.",
+  "disclaimer": "These example pages were written to show how the kit works. They are not course material for any real unit; check anything you rely on against your own lecture notes.",
+  "eyebrow": "Example site",
+  "shortTitle": "Example notes",
+  "brandMark": "RN",
+  "brandText": "Revision notes",
+  "footerMeta": "Example notes",
+  "pdfFooter": "Example revision notes",
+  "coverLede": "Key ideas, worked examples, common mistakes and graded practice with full solutions.",
+  "storagePrefix": "example-notes",
+  "courses": [
+    {"key": "analysis", "name": "Sequences and Series", "navName": "Sequences", "unit": "Example course A · Analysis",
+     "lede": "Limits of sequences and when an infinite sum makes sense: two short topics, a summary, checklists, mixed practice and a revision plan.",
+     "theme": "teal", "pdf": "sequences-and-series.pdf", "extras": ["summary", "checklists", "mock", "plan"]},
+    {"key": "vectors", "name": "Vectors in the Plane and in Space", "navName": "Vectors", "unit": "Example course B · Geometry",
+     "lede": "Components, length, the dot product and the angle between two vectors, in one short topic page.",
+     "theme": "rust", "pdf": "vectors.pdf", "extras": []}
+  ]
+}
