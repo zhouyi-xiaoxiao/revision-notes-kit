@@ -350,3 +350,7 @@ file; put the full address in `url` if you want it printed on the PDF covers and
 MIT; see [LICENSE](LICENSE). The example pages under `content/` and the example `site.json` are covered by the same
 licence. The packages installed by `npm ci` (KaTeX, markdown-it, js-yaml and Playwright) come with their own
 licences; the KaTeX stylesheet and fonts copied into `dist/` are under KaTeX's MIT licence.
+
+## Author
+
+Xiaoxiao Zhouyi · [zhouyixiaoxiao.com](https://zhouyixiaoxiao.com/) ([中文](https://zhouyixiaoxiao.com/zh/)) · [LinkedIn](https://www.linkedin.com/in/zhouyixiaoxiao/) · [GitHub](https://github.com/zhouyi-xiaoxiao) · [X (@xiaoxiaozhouyi)](https://x.com/xiaoxiaozhouyi) · [Live revision site](https://tutorials.zhouyixiaoxiao.com/)
