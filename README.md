@@ -354,3 +354,19 @@ licences; the KaTeX stylesheet and fonts copied into `dist/` are under KaTeX's M
 ## Author
 
 Xiaoxiao Zhouyi · [zhouyixiaoxiao.com](https://zhouyixiaoxiao.com/) ([中文](https://zhouyixiaoxiao.com/zh/)) · [LinkedIn](https://www.linkedin.com/in/zhouyixiaoxiao/) · [GitHub](https://github.com/zhouyi-xiaoxiao) · [X (@xiaoxiaozhouyi)](https://x.com/xiaoxiaozhouyi) · [Live revision site](https://tutorials.zhouyixiaoxiao.com/)
+
+
+## Common questions
+
+**What problem does this project address?** Tools that turn Markdown revision notes with LaTeX maths into a static website and printable course PDFs.
+
+**Where are the main entry points?** `tools/build.mjs` builds the site and `tools/qa.mjs` checks it.
+
+**How can I cite or explore related work?** See [Zhouyi Xiaoxiao](https://zhouyixiaoxiao.com/) and the related repositories [tutorials.zhouyixiaoxiao.com](https://github.com/zhouyi-xiaoxiao/tutorials.zhouyixiaoxiao.com), [revision-notes-kit](https://github.com/zhouyi-xiaoxiao/revision-notes-kit), [my-math-notes](https://github.com/zhouyi-xiaoxiao/my-math-notes), and [pdf-to-markdown](https://github.com/zhouyi-xiaoxiao/pdf-to-markdown).
+
+## Related projects and author
+- https://zhouyixiaoxiao.com/
+- https://github.com/zhouyi-xiaoxiao/tutorials.zhouyixiaoxiao.com
+- https://github.com/zhouyi-xiaoxiao/revision-notes-kit
+- https://github.com/zhouyi-xiaoxiao/my-math-notes
+- https://github.com/zhouyi-xiaoxiao/pdf-to-markdown

@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+title: "Revision Notes Kit"
+message: "If you use this work, please cite it."
+type: software
+authors:
+  - family-names: Zhouyi
+    given-names: Xiaoxiao
+    affiliation: University of Bristol
+    website: https://zhouyixiaoxiao.com/
+repository-code: https://github.com/zhouyi-xiaoxiao/revision-notes-kit
+url: https://github.com/zhouyi-xiaoxiao/revision-notes-kit
+license: MIT
+keywords:
+  - revision-notes
+  - markdown
+  - latex
+  - static-site
+  - pdf-generation
+  - mathematics-education
+  - katex
+  - nodejs
+abstract: "Tools that turn Markdown revision notes with LaTeX maths into a static website and printable course PDFs."

@@ -1,0 +1,14 @@
+# Revision Notes Kit
+> A Node.js toolkit that converts Markdown notes with LaTeX maths into a static website and printable PDFs.
+
+## Entry points
+- `site.json` configures titles, courses, and output URLs.
+- `content/` contains Markdown source pages.
+- `tools/build.mjs` generates `dist/`; `tools/pdf.mjs` creates print outputs.
+- `tools/qa.mjs`, `tools/overflow.mjs`, and `tools/latex_lint.py` provide checks.
+
+## Quickstart
+Run `npm ci`, then `npm run build`. Use `npm run build:strict` for strict formula handling and `npm run lint` for LaTeX linting.
+
+## Related
+The generated example site is https://tutorials.zhouyixiaoxiao.com/. Author and related repositories are at https://zhouyixiaoxiao.com/ and https://github.com/zhouyi-xiaoxiao.
