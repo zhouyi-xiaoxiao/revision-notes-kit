@@ -62,7 +62,7 @@ npm run build:strict
 The date shown in the footer is today's date unless you set it:
 
 ```sh
-npm run build -- --date=2026-12-06
+npm run build -- --date=2026-12-13
 ```
 
 ## Look at the site on your own computer

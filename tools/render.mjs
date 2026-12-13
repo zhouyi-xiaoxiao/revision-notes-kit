@@ -19,10 +19,12 @@ export const mathErrors = [];
 
 function renderMath(tex, display, where) {
   try {
-    return katex.renderToString(tex, {displayMode: display, throwOnError: true, macros: {...MACROS}, strict: 'ignore', trust: false, output: 'html'});
+    const html = katex.renderToString(tex, {displayMode: display, throwOnError: true, macros: {...MACROS}, strict: 'ignore', trust: false, output: 'html'});
+    return display ? html.replace('class="katex-display"', 'class="katex-display" tabindex="0" role="region" aria-label="Mathematical display"') : html;
   } catch (e) {
     mathErrors.push({where, tex: tex.slice(0, 120), err: String(e.message).slice(0, 160)});
-    return katex.renderToString(tex, {displayMode: display, throwOnError: false, macros: {...MACROS}, strict: 'ignore', output: 'html'});
+    const html = katex.renderToString(tex, {displayMode: display, throwOnError: false, macros: {...MACROS}, strict: 'ignore', output: 'html'});
+    return display ? html.replace('class="katex-display"', 'class="katex-display" tabindex="0" role="region" aria-label="Mathematical display"') : html;
   }
 }
 
@@ -200,7 +202,7 @@ export function renderNodes(fm, nodes, where) {
           const id = uniq(slugify(title));
           if (level === 2) { toc.push({id, title}); sections.push(cur); cur = {title, id, text: []}; }
           const tier = level === 3 ? ({'warm-up': 'warmup', 'standard': 'standard', 'exam level': 'exam', 'challenge': 'challenge'})[title.toLowerCase()] : null;
-          out.push(`<h${level} id="${id}"${tier ? ` class="tierhead tier-${tier}" data-tier-head="${tier}"` : ''}><a class="anchor" href="#${id}" aria-hidden="true">#</a>${mdToHtml(title, where, true)}</h${level}>`);
+          out.push(`<h${level} id="${id}"${tier ? ` class="tierhead tier-${tier}" data-tier-head="${tier}"` : ''}><a class="anchor" href="#${id}" aria-label="Link to section: ${esc(title)}">#</a>${mdToHtml(title, where, true)}</h${level}>`);
         } else if (seg.trim()) { out.push(mdToHtml(seg, where)); cur.text.push(plainText(seg)); }
       }
     } else {
