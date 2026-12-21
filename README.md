@@ -356,17 +356,25 @@ licences; the KaTeX stylesheet and fonts copied into `dist/` are under KaTeX's M
 Xiaoxiao Zhouyi · [zhouyixiaoxiao.com](https://zhouyixiaoxiao.com/) ([中文](https://zhouyixiaoxiao.com/zh/)) · [LinkedIn](https://www.linkedin.com/in/zhouyixiaoxiao/) · [GitHub](https://github.com/zhouyi-xiaoxiao) · [X (@xiaoxiaozhouyi)](https://x.com/xiaoxiaozhouyi) · [Live revision site](https://tutorials.zhouyixiaoxiao.com/)
 
 
-## Common questions
 
-**What problem does this project address?** Tools that turn Markdown revision notes with LaTeX maths into a static website and printable course PDFs.
+## Frequently asked questions
 
-**Where are the main entry points?** `tools/build.mjs` builds the site and `tools/qa.mjs` checks it.
+### What does the kit build?
+It converts Markdown notes with LaTeX maths into a static website in `dist/` and one printable A4 PDF per course.
 
-**How can I cite or explore related work?** See [Zhouyi Xiaoxiao](https://zhouyixiaoxiao.com/) and the related repositories [tutorials.zhouyixiaoxiao.com](https://github.com/zhouyi-xiaoxiao/tutorials.zhouyixiaoxiao.com), [revision-notes-kit](https://github.com/zhouyi-xiaoxiao/revision-notes-kit), [my-math-notes](https://github.com/zhouyi-xiaoxiao/my-math-notes), and [pdf-to-markdown](https://github.com/zhouyi-xiaoxiao/pdf-to-markdown).
+### What content does the example include?
+The repository includes a short bundled example with two courses and three topic pages; [tutorials.zhouyixiaoxiao.com](https://tutorials.zhouyixiaoxiao.com/) is a live site built with these tools.
 
-## Related projects and author
-- https://zhouyixiaoxiao.com/
-- https://github.com/zhouyi-xiaoxiao/tutorials.zhouyixiaoxiao.com
-- https://github.com/zhouyi-xiaoxiao/revision-notes-kit
-- https://github.com/zhouyi-xiaoxiao/my-math-notes
-- https://github.com/zhouyi-xiaoxiao/pdf-to-markdown
+### Which commands are the supported build path?
+Run `npm ci` followed by `npm run build`; use `npm run build:strict` for strict formula handling and `npm run lint` for the LaTeX lint check.
+
+### Where do authors add material?
+Add Markdown pages under `content/<course key>/`, update `site.json` for new courses or special pages, and rebuild with `npm run build`.
+
+## Related repositories & author
+
+- [Tutorials website](https://github.com/zhouyi-xiaoxiao/tutorials.zhouyixiaoxiao.com), a live site built with these tools
+- [Tutorials live site](https://tutorials.zhouyixiaoxiao.com/)
+- [Weekly session materials](https://github.com/zhouyi-xiaoxiao/tutorial-week5-20261023)
+- [PDF to Markdown](https://github.com/zhouyi-xiaoxiao/pdf-to-markdown), a related notes workflow
+- [Zhouyi Xiaoxiao](https://zhouyixiaoxiao.com/)
