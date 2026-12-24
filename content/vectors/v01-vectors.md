@@ -49,6 +49,8 @@ $$
 \mathbf{u} \cdot \mathbf{v} = \|\mathbf{u}\|\,\|\mathbf{v}\| \cos\theta .
 $$
 In particular, $\mathbf{u}$ and $\mathbf{v}$ are perpendicular exactly when $\mathbf{u} \cdot \mathbf{v} = 0$.
+
+![Two arrows u and v from the same point, with the angle $\theta$ between them](angle.svg)
 :::
 
 ::: intuition

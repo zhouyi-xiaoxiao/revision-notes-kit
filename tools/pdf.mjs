@@ -29,6 +29,11 @@ for (const c of SITE.courses) {
   await page.goto(pathToFileURL(src).href, {waitUntil: 'networkidle'});
   await page.emulateMedia({media: 'print'});
   await page.evaluate(() => document.fonts.ready);
+  const blank = await page.evaluate(() => [...document.images].filter(i => !i.complete || !i.naturalWidth).map(i => i.getAttribute('src')));
+  if (blank.length) {
+    console.error(`PICTURES MISSING in ${c.key}:`, blank);
+    process.exitCode = 1;
+  }
 
   // Deterministic two-pass scaling pass against exact A4 printable width
   const stats = await page.evaluate((minScale) => {
@@ -83,8 +88,9 @@ for (const c of SITE.courses) {
       }
     }
 
-    // 3. Constrain any wide SVGs
+    // 3. Constrain any wide SVGs (not those KaTeX draws root signs and wide accents with: they would vanish)
     for (const svg of document.querySelectorAll('svg')) {
+      if (svg.closest('.katex')) continue;
       svg.style.maxWidth = '100%';
       svg.style.height = 'auto';
     }

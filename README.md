@@ -84,9 +84,11 @@ content/home.md        text under the course cards on the home page
 content/<course>/      one folder per course, named after the course "key"
   index.md             text on the course's own home page (optional)
   a01-sequences.md     topic pages
+  angle.svg            pictures used by the pages, in this folder or in folders inside it
   summary.md, checklists.md, mock.md, plan.md   optional special pages ("extras")
 assets/                stylesheet, script and icons, copied into dist/assets/
 tools/                 the build, PDF and check scripts
+test/                  tests of the tools (npm test)
 ```
 
 ### site.json
@@ -158,8 +160,12 @@ Every `.md` file needs front matter, `home.md` and `index.md` included; for thos
 | `draft` | `true` leaves the page out of the build. |
 
 The rest of the file is ordinary Markdown: `##` headings make the "On this page" list, `###` headings make
-sub-sections, and lists, **bold**, *italics* and tables work as usual. Look at the files under `content/` for complete
-examples.
+sub-sections, and lists, **bold**, *italics*, tables and code work as usual. Look at the files under `content/` for
+complete examples.
+
+Every `##` and `###` heading has an address made from its words, such as `#worked-examples`, that you can link to. If a
+heading has Latin letters or digits, only those are used; a heading written entirely in another script, such as
+`## 极限`, keeps its own characters (`#极限`).
 
 ### Blocks
 
@@ -218,10 +224,52 @@ $$
 $$
 ```
 
-The maths is rendered by KaTeX when the site is built, so pages need no script to show it. Write `\$` for a dollar
-sign. These shortcuts are defined: `\R`, `\Z`, `\Q`, `\C`, `\N`, `\F` (blackboard bold), `\tr`, `\lcm`, `\im`,
+The maths is rendered by KaTeX when the site is built, so pages need no script to show it. Inline maths has to start
+and end on the same line. A `|` inside a formula is fine in a table.
+
+To put display maths inside a list item, indent it as far as the text of the item; without the indent it ends the
+list:
+
+```
+1. Complete the square:
+   $$
+   x^2 + 2x = (x + 1)^2 - 1.
+   $$
+2. Solve for $x$.
+```
+
+Write `\$` for a dollar sign: "$5 and $10" would be read as a formula, and `npm run build:strict` prints a hint where
+that seems to have happened. In code, write dollars as they are, without a backslash: nothing between backticks or in a
+code block is read as maths.
+
+These shortcuts are defined: `\R`, `\Z`, `\Q`, `\C`, `\N`, `\F` (blackboard bold), `\tr`, `\lcm`, `\im`,
 `\rank`, `\nullity`, `\Span` (operator names) and `\cA`, `\cB`, `\cC`, `\cE`, `\cP` (calligraphic letters). Question
 parts written on their own lines as `(a)`, `(b)`, `(i)`, `(ii)` stay on separate lines.
+
+### Code
+
+Put `` `code` `` between backticks, and longer pieces between two lines of three backticks. One limit: a line that
+starts with `:::`, and inside a block a line such as `--- hint`, keeps its special meaning even in a code block. Put a
+space in front of it to show it as it is.
+
+### Pictures
+
+Save the picture next to the page, in `content/<course key>/` or a folder inside it, and give its address starting from
+the `.md` file:
+
+```
+![A right-angled triangle](triangle.png)
+![A right-angled triangle](figures/triangle one.png)
+```
+
+The words in square brackets describe the picture for readers who cannot see it. The build copies every picture that a
+page uses into `dist/`, and it appears on the website and in the PDF. Files may be png, jpg, gif, svg, webp or avif, and
+their names may contain spaces, accents and Chinese characters. (If you add a title,
+write an address with spaces between `<` and `>`.) On `home.md`, start the address with the course key:
+`![...](vectors/angle.svg)`. Pictures on the web can be used by their full address, but the PDF then needs a connection
+when it is made. If a picture is not there, the build names the file and the line; `npm run build:strict` stops with an
+error. An svg file can contain scripts, which run if somebody opens its address directly, so look at svg files that
+other people send you.
 
 ### Links between pages
 
@@ -289,11 +337,15 @@ npm run qa
 
 | Command | What it checks |
 |---|---|
-| `npm run build:strict` | Builds the site, but stops with an error if any formula fails to render. |
-| `npm run lint` | Looks for maths where a command seems to have lost its backslash, such as `xinmathbb R`, in every `.md` file under `content/`. |
-| `npm run pdf` | Makes the PDFs (see above), and fails if an equation is still too wide or a recall answer is hidden. |
+| `npm run build:strict` | Builds the site, but stops with an error if any formula fails to render or a picture is missing, and gives a hint where a price such as "$5 and $10" was read as a formula. |
+| `npm run lint` | Looks for maths where a command seems to have lost its backslash, such as `xinmathbb R`, in every `.md` file under `content/`. Code is left out. |
+| `npm run pdf` | Makes the PDFs (see above), and fails if an equation is still too wide, a recall answer is hidden or a picture did not load. |
 | `npm run qa` | Opens every page of `dist/` at phone width (390 px) and desktop width (1280 px) and reports pages that fail to load, script errors, formulas that failed, pages wider than the screen and broken internal links. The full report is written to `work/qa/qa-report.json`. Run it after `npm run pdf`, otherwise the PDF links count as broken. |
 | `npm run overflow -- analysis/a01-sequences` | Lists anything on the given pages that sticks out of a phone-width screen, or prints "nothing sticks out". A page name is the course key and the slug, as in the address; `/` is the home page. The `--` passes the page names on to the script. |
+
+`npm test` checks the tools themselves; run it if you change anything in `tools/`. On GitHub, the workflow in
+`.github/workflows/ci.yml` runs the tests, the strict build and the lint on Linux, macOS and Windows for every push to
+`main` and every pull request.
 
 Each check prints what it found and ends with an error (a non-zero exit code) if it found anything, so you can use them
 in scripts.
@@ -366,7 +418,7 @@ It converts Markdown notes with LaTeX maths into a static website in `dist/` and
 The repository includes a short bundled example with two courses and three topic pages; [tutorials.zhouyixiaoxiao.com](https://tutorials.zhouyixiaoxiao.com/) is a live site built with these tools.
 
 ### Which commands are the supported build path?
-Run `npm ci` followed by `npm run build`; use `npm run build:strict` for strict formula handling and `npm run lint` for the LaTeX lint check.
+Run `npm ci` followed by `npm run build`; use `npm run build:strict` to stop on formulas that fail and pictures that are missing, and `npm run lint` for the LaTeX lint check.
 
 ### Where do authors add material?
 Add Markdown pages under `content/<course key>/`, update `site.json` for new courses or special pages, and rebuild with `npm run build`.

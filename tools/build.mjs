@@ -2,7 +2,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {parseFile, renderNodes, mathErrors, mdToHtml, plainText, esc, TIERS} from './render.mjs';
+import {parseFile, renderNodes, mathErrors, mathHints, mdToHtml, plainText, esc, TIERS} from './render.mjs';
+import {pictures} from './images.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const DIST = path.join(ROOT, 'dist');
@@ -11,7 +12,7 @@ const SITE = JSON.parse(fs.readFileSync(path.join(ROOT, 'site.json'), 'utf8'));
 // Date shown in the footer: --date=YYYY-MM-DD, or the BUILD_DATE environment variable, or today
 const dateArg = process.argv.find(a => a.startsWith('--date='));
 const BUILD_DATE = (dateArg && dateArg.slice(7)) || process.env.BUILD_DATE || new Date().toISOString().slice(0, 10);
-// Strict mode (--strict, or STRICT=1): stop with an error if any formula fails to render
+// Strict mode (--strict, or STRICT=1): stop with an error if any formula fails to render or a picture is missing
 const STRICT = process.argv.includes('--strict') || Boolean(process.env.STRICT);
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 // Short label used in page titles, e.g. "Sequences · Calculus · <shortTitle>"
@@ -44,16 +45,17 @@ if (SITE.cname) write('CNAME', SITE.cname + '\n');
 const ONLINE = SITE.url ? SITE.url.replace(/\/?$/, '/') : (SITE.cname ? `https://${SITE.cname}/` : '');
 
 // ---------- load content ----------
+const PICS = pictures(path.join(ROOT, 'content'), DIST);
 const courses = SITE.courses.map(c => {
   const dir = path.join(ROOT, 'content', c.key);
   const files = fs.existsSync(dir) ? fs.readdirSync(dir).filter(f => f.endsWith('.md')).sort() : [];
   const pages = [];
   let intro = null;
   for (const f of files) {
-    const {fm, nodes} = parseFile(path.join(dir, f));
-    if (f === 'index.md') { intro = {fm, nodes}; continue; }
+    const {fm, nodes, shown} = parseFile(path.join(dir, f));
+    if (f === 'index.md') { intro = {fm, nodes, shown}; continue; }
     if (fm.draft) continue;
-    pages.push({fm, nodes, file: f, slug: fm.slug, kind: fm.kind || 'topic'});
+    pages.push({fm, nodes, shown, slug: fm.slug, kind: fm.kind || 'topic'});
   }
   const topics = pages.filter(p => p.kind === 'topic').sort((a, b) => a.fm.week - b.fm.week);
   const extras = (c.extras || []).map(k => pages.find(p => p.slug === k)).filter(Boolean);
@@ -74,7 +76,7 @@ function shell({file, title, desc, course, body, active, printable = true, extra
   const courseNav = course ? `<div class="side-backdrop" id="side-backdrop" hidden></div><nav class="side" id="side" aria-label="${esc(course.name)} pages">
     <a class="side-course" href="${rel(file, course.key + '/')}">${esc(course.name)}</a>
     <div class="side-label">Topics, in teaching order</div>
-    <ol class="side-list">${course.topics.map(p => `<li${active === p.slug ? ' class="on"' : ''}><a href="${rel(file, course.key + '/' + p.slug + '/')}"><span class="wk">${p.fm.week}</span>${esc(p.fm.short || p.fm.title).replace(/\$[^$]*\$/g, m => mdToHtml(m, '', true))}</a></li>`).join('')}</ol>
+    <ol class="side-list">${course.topics.map(p => `<li${active === p.slug ? ' class="on"' : ''}><a href="${rel(file, course.key + '/' + p.slug + '/')}"><span class="wk">${p.fm.week}</span>${mdToHtml(p.fm.short || p.fm.title, file, true)}</a></li>`).join('')}</ol>
     ${course.extras.length ? '<div class="side-label">Pulling it together</div>' : ''}
     <ul class="side-list extras">${course.extras.map(p => `<li${active === p.slug ? ' class="on"' : ''}><a href="${rel(file, course.key + '/' + p.slug + '/')}">${esc(p.fm.short || p.fm.title)}</a></li>`).join('')}
     <li><a href="${rel(file, 'pdf/' + course.pdf)}">Download the PDF</a></li></ul>
@@ -132,7 +134,7 @@ function statusBadge(st) {
 
 // `a01-sequences` (any topic slug in backticks) in a page becomes a link to that page
 function linkSlugs(html, file) {
-  return html.replace(/<code>([a-z]+\d\d-[a-z0-9-]+)(#[a-z0-9-]+)?<\/code>/g, (m, slug, hash) => {
+  return html.replace(/<code>([a-z]+\d\d-[a-z0-9-]+)(#(?:[a-z0-9-]|[^\x00-\x7f])+)?<\/code>/g, (m, slug, hash) => {
     for (const c of courses) { const t = c.topics.find(x => x.slug === slug); if (t) return `<a href="${rel(file, c.key + '/' + slug + '/')}${hash || ''}">${mdToHtml(t.fm.short || t.fm.title, file, true)}</a>`; }
     return m;
   });
@@ -199,6 +201,11 @@ function printLinks(html, pageDir) {
   });
 }
 
+// Pictures in the print bundle, which is outside dist/: point to the same files in dist/
+function printPictures(html, pageDir) {
+  return html.replace(/<img src="([^"]*)"/g, (m, src) => (/^([a-z][a-z0-9+.-]*:|\/)/i.test(src) ? m : `<img src="${path.posix.join('../../dist', pageDir, src)}"`));
+}
+
 // ---------- pages ----------
 const printParts = {};
 const courseMeta = {};
@@ -209,7 +216,7 @@ for (const course of courses) {
   // topic + extra pages
   course.all.forEach((p, i) => {
     const file = `${course.key}/${p.slug}/index.html`;
-    const r = renderNodes(p.fm, p.nodes, `${course.key}/${p.slug}`);
+    const r = renderNodes(p.fm, p.nodes, `${course.key}/${p.slug}`, {file: p.shown, image: PICS.forPage(file, course.key)});
     r.html = linkSlugs(r.html, file);
     const screenHtml = p.slug === 'summary' ? linkSummaryWeeks(r.html, course, file) : r.html;
     p.rendered = r;
@@ -289,12 +296,12 @@ for (const course of courses) {
     }
 
     pageList.push(file);
-    printParts[course.key].push(`<section class="print-page"><div class="eyebrow">${esc(course.name)}${p.kind === 'topic' ? ` · Week ${p.fm.week}` : ''}</div><h1>${mdToHtml(p.fm.title, file, true)}</h1>${p.fm.summary ? `<p class="lede">${mdToHtml(p.fm.summary, file, true)}</p>` : ''}<div class="content">${printLinks(r.html, `${course.key}/${p.slug}`).replace(/<details /g, '<details open ')}</div></section>`);
+    printParts[course.key].push(`<section class="print-page"><div class="eyebrow">${esc(course.name)}${p.kind === 'topic' ? ` · Week ${p.fm.week}` : ''}</div><h1>${mdToHtml(p.fm.title, file, true)}</h1>${p.fm.summary ? `<p class="lede">${mdToHtml(p.fm.summary, file, true)}</p>` : ''}<div class="content">${printPictures(printLinks(r.html, `${course.key}/${p.slug}`), `${course.key}/${p.slug}`).replace(/<details /g, '<details open ')}</div></section>`);
   });
 
   // course home
   const file = `${course.key}/index.html`;
-  const introHtml = course.intro ? renderNodes(course.intro.fm, course.intro.nodes, file).html : '';
+  const introHtml = course.intro ? renderNodes(course.intro.fm, course.intro.nodes, file, {file: course.intro.shown, image: PICS.forPage(file, course.key)}).html : '';
   const list = course.topics.map(p => {
     const ids = p.rendered.exercises.map(e => e.anchor).join(',');
     const n = p.rendered.exercises.length;
@@ -323,7 +330,7 @@ for (const course of courses) {
 {
   const file = 'index.html';
   const home = fs.existsSync(path.join(ROOT, 'content/home.md')) ? parseFile(path.join(ROOT, 'content/home.md')) : null;
-  const homeHtml = home ? renderNodes(home.fm, home.nodes, 'home').html : '';
+  const homeHtml = home ? renderNodes(home.fm, home.nodes, 'home', {file: home.shown, image: PICS.forPage(file, '')}).html : '';
   const cards = courses.map(c => {
     const total = c.all.reduce((n, p) => n + p.rendered.exercises.length, 0);
     return `<a class="unit unit-${theme(c)}" href="${c.key}/"><span class="unit-code">${esc(c.unit)}</span><span class="unit-name">${esc(c.name)}</span><span class="unit-lede">${esc(c.lede)}</span><span class="unit-meta">${plural(c.topics.length, 'topic page')} · ${plural(total, 'exercise')} with full solutions</span><span class="unit-prog" data-course-progress="${c.key}" data-total="${total}"></span></a>`;
@@ -348,12 +355,19 @@ ${printParts[course.key].join('\n')}</body></html>`;
 write('search.json', JSON.stringify(searchIndex));
 write('build-info.json', JSON.stringify({built: BUILD_DATE, pages: pageList.length, courses: courses.map(c => ({key: c.key, topics: c.topics.length, extras: c.extras.length, exercises: c.all.reduce((n, p) => n + p.rendered.exercises.length, 0)}))}, null, 1));
 
+if (STRICT) for (const h of mathHints) console.warn(`hint: ${h.at}: "$${h.tex}$" was read as a formula; for a dollar sign, write \\$`);
+if (PICS.problems.length) {
+  console.error(`picture problems: ${PICS.problems.length}`);
+  for (const p of PICS.problems) console.error(' -', p);
+  if (STRICT) process.exitCode = 2;
+}
 if (mathErrors.length) {
   console.error(`KaTeX errors: ${mathErrors.length}`);
-  for (const e of mathErrors.slice(0, 60)) console.error(' -', e.where, '|', e.tex, '|', e.err);
+  for (const e of mathErrors.slice(0, 60)) console.error(' -', e.at === e.where ? e.where : `${e.at} (${e.where})`, '|', e.tex, '|', e.err);
   fs.writeFileSync(path.join(ROOT, 'work/katex-errors.json'), JSON.stringify(mathErrors, null, 1));
-  if (STRICT) process.exit(2);
+  if (STRICT) process.exitCode = 2;
 }
+if (process.exitCode) process.exit();
 const exIndexed = searchIndex.filter(e => e.id).length;
 console.log(`built ${pageList.length} pages; search entries ${searchIndex.length} (${exIndexed} exercises); search.json ${fs.statSync(path.join(DIST, 'search.json')).size} bytes`);
 console.log('dist/ was rebuilt from scratch, so any PDFs in it are gone: run npm run pdf to make them again.');

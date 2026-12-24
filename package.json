@@ -1,6 +1,6 @@
 {
   "name": "revision-notes-kit",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "Turn Markdown revision notes with maths into a static website and printable PDFs.",
   "license": "MIT",
@@ -11,7 +11,8 @@
     "pdf": "node tools/pdf.mjs",
     "qa": "node tools/qa.mjs",
     "overflow": "node tools/overflow.mjs",
-    "lint": "python3 tools/latex_lint.py"
+    "lint": "python3 tools/latex_lint.py",
+    "test": "node --test \"test/*.test.mjs\""
   },
   "dependencies": {
     "js-yaml": "^5.5.0",

@@ -349,8 +349,9 @@
 
       // If hash targets an exercise currently filtered out, reveal it
       const ensureHashVisible = () => {
-        const hash = location.hash.slice(1);
+        let hash = location.hash.slice(1);
         if (!hash) return;
+        try { hash = decodeURIComponent(hash); } catch (e) { /* not an encoded address: use it as it is */ }
         const target = document.getElementById(hash);
         if (target && target.classList.contains('is-hidden') && resetFilterFn) {
           resetFilterFn();
