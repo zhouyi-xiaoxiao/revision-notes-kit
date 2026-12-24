@@ -14,6 +14,9 @@ const SITE = readSite();
 try { useLanguage(SITE.lang); } catch (e) { console.error(e.message); process.exit(1); }
 // The footer is drawn outside the page: in another language it needs to know which, to choose the right characters
 const FOOTER_LANG = isEnglish() ? '' : ` lang="${htmlLang()}"`;
+const printVersion = c => path.join(WORK, 'print', c.key + '.html');
+// Looked at before anything is written: a dist/ with only a pdf/ folder in it would stop the next build
+for (const c of SITE.courses) if (!fs.existsSync(printVersion(c))) throw new Error(`missing print version of ${c.key}: run npm run build first`);
 fs.mkdirSync(path.join(DIST, 'pdf'), {recursive: true});
 
 const A4_CONTENT_PX = 678; // (210mm - 30mm margins) / 25.4 * 96 ≈ 680.3px (tiny 2px safety margin)
@@ -28,8 +31,7 @@ const errs = [];
 page.on('pageerror', e => errs.push(String(e)));
 
 for (const c of SITE.courses) {
-  const src = path.join(WORK, 'print', c.key + '.html');
-  if (!fs.existsSync(src)) throw new Error(`missing print version of ${c.key}: run npm run build first`);
+  const src = printVersion(c);
   await page.goto(pathToFileURL(src).href, {waitUntil: 'networkidle'});
   await page.emulateMedia({media: 'print'});
   await page.evaluate(() => document.fonts.ready);

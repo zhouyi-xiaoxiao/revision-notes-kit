@@ -43,6 +43,6 @@ export default function markdownHan(md) {
     if (isEnglish() || !silent) return false;
     const at = state.bMarks[line] + state.tShift[line];
     return (at === 0 || state.src[at - 1] === '\n')
-      && /^(?:[（(](?:[a-h]|i|ii|iii|iv|v|vi|vii|viii|\d{1,2})[）)](?!\s*(?:式|可知|可得|可见|知|得|的|(?:和|与|、)\s*[（(]))|[①-⑳])/.test(state.src.slice(at, state.eMarks[line]));
+      && /^(?:[（(](?:[a-h]|i|ii|iii|iv|v|vi|vii|viii|\d{1,2})[）)]|[①-⑳])(?!\s*(?:式(?!子)|可知|可得|可见|知(?!道)|得(?![出到分])|中?的|(?:和|与|及|、)\s*[（(①-⑳]))/.test(state.src.slice(at, state.eMarks[line]));
   }, {alt: ['paragraph', 'reference', 'blockquote', 'list']});
 }

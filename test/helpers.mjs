@@ -28,9 +28,10 @@ export function makeKit(files, site = {}) {
   return dir;
 }
 
-export function build(dir, ...args) {
+export const build = (dir, ...args) => run(dir, 'build.mjs', '--date=2026-01-01', ...args);
+export function run(dir, tool, ...args) {
   return new Promise((resolve, reject) => {
-    const p = spawn(process.execPath, [path.join(dir, 'tools/build.mjs'), '--date=2026-01-01', ...args], {cwd: dir});
+    const p = spawn(process.execPath, [path.join(dir, 'tools', tool), ...args], {cwd: dir});
     let out = '';
     for (const s of [p.stdout, p.stderr]) s.setEncoding('utf8').on('data', d => { out += d; });
     p.on('error', reject).on('close', code => resolve({code, out}));

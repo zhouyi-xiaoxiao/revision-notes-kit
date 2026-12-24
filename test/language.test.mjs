@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {formsSource, found, localeProblems, scriptData, t, tHtml, useLanguage} from '../tools/locale.mjs';
 import {extractMarks, mdToHtml, plainText, renderNodes} from '../tools/render.mjs';
-import {ROOT, build, exists, makeKit, page, read, withoutMaths, zhSite} from './helpers.mjs';
+import {ROOT, build, exists, makeKit, page, read, run, withoutMaths, zhSite} from './helpers.mjs';
 
 const json = name => JSON.parse(read(ROOT, name));
 const en = json('locales/en.json');
@@ -91,7 +91,7 @@ test('marks in Chinese and in English on a Chinese site', () => {
     ['[3 分]', 3], ['[3分]', 3], ['[3 marks]', 3], ['[3 marks] 和 [2 分]', 5], ['（1）证明。（3 分）\n（2）计算。(4分)', 7], ['【5 分】［2 分］', 7],
     ['[2 分] [2 分] [共 10 分]', 10], ['（本题满分 12 分）\n（1）[5 分]', 12], ['[总分：8 分]', 8], ['[Total: 9 marks] [1 分]', 9],
     ['（本小题满分 12 分）\n（1）[5 分]\n（2）[7 分]', 12], ['（1）（本小题 4 分）（2）（本小题 6 分）', 10], ['（本题共 12 分）', 12], ['（本题 6 分）', 6], ['（总分 10 分）', 10],
-    ['【总分: 8 分】', 8], ['[满分:10 分]', 10], ['（每小题 3 分，共 12 分）', 12], ['(共 3 小题, 满分 15 分)', 15], ['（３分）', 3], ['（3 分)', 3], ['（本题满分１２分）', 12],
+    ['【总分: 8 分】', 8], ['[满分:10 分]', 10], ['（满分为 10 分）', 10], ['（每小题 3 分，共 12 分）', 12], ['(共 3 小题, 满分 15 分)', 15], ['（３分）', 3], ['（3 分)', 3], ['（本题满分１２分）', 12],
     ['（三分）', 0], ['（每小题 3 分）', 0], ['用时 3 分钟，得 3 分', 0], ['[3 分钟]', 0], ['（第 3 分册）', 0],
   ]) assert.equal(extractMarks(s), n, s);
 });
@@ -145,8 +145,8 @@ test('question parts （1）, (1) and ① start a new line', () => {
   assert.equal(mdToHtml(src).match(/<p>/g).length, 1);
   useLanguage('zh-Hans');
   assert.equal(mdToHtml(src), '<p>设 x。</p>\n<p>（1）证明。</p>\n<p>(2) 计算。</p>\n<p>①甲</p>\n<p>（a）乙</p>\n');
-  for (const s of ['由\n（1）式得。', '由\n（1）可知，成立。', '由\n（1）和（2）得', '比较\n(1) 与 (2)']) assert.equal(mdToHtml(s).match(/<p>/g).length, 1, s);
-  assert.equal(mdToHtml('设 x。\n（1）与 x 轴平行的切线').match(/<p>/g).length, 2);
+  for (const s of ['由\n（1）式得。', '由\n（1）可知，成立。', '由\n（1）和（2）得', '比较\n(1) 与 (2)', '由\n（1）及（2）', '由\n（1）中的结论', '由\n①得', '由\n①和②']) assert.equal(mdToHtml(s).match(/<p>/g).length, 1, s);
+  for (const s of ['（1）与 x 轴平行的切线', '（1）知道 f 连续，求 a', '（1）得出 a 的值', '（1）式子化简', '（1）中点的坐标', '①甲']) assert.equal(mdToHtml('设 x。\n' + s).match(/<p>/g).length, 2, s);
   assert.equal(mdToHtml('- 甲\n  （1）乙').match(/<li>/g).length, 1);
 });
 
@@ -246,6 +246,10 @@ describe('building sites in another language', {concurrency: 3}, () => {
     fs.mkdirSync(path.join(kit, 'mine'));
     for (const f of ['content', 'site.json']) fs.renameSync(path.join(kit, f), path.join(kit, 'mine', f));
     const notes = path.join(kit, 'mine/content/c/a01-a.md');
+    // Making the PDFs too early says what to do, and leaves nothing in the way of the build
+    const early = await run(kit, 'pdf.mjs', '--site=mine');
+    assert.notEqual(early.code, 0);
+    assert.match(early.out, /missing print version of c: run npm run build first/);
     assert.equal((await build(kit, '--site=mine')).code, 0);
     fs.writeFileSync(notes, page('a01-a', '::: note\n甲\n'));
     const wrong = await build(kit, '--site=mine');
