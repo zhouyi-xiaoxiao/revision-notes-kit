@@ -29,6 +29,11 @@ for (const c of SITE.courses) {
   await page.goto(pathToFileURL(src).href, {waitUntil: 'networkidle'});
   await page.emulateMedia({media: 'print'});
   await page.evaluate(() => document.fonts.ready);
+  const blank = await page.evaluate(() => [...document.images].filter(i => !i.complete || !i.naturalWidth).map(i => i.getAttribute('src')));
+  if (blank.length) {
+    console.error(`PICTURES MISSING in ${c.key}:`, blank);
+    process.exitCode = 1;
+  }
 
   // Deterministic two-pass scaling pass against exact A4 printable width
   const stats = await page.evaluate((minScale) => {

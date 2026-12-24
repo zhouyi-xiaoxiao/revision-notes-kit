@@ -164,6 +164,9 @@ h2:hover .anchor,h3:hover .anchor,h2 .anchor:focus,h3 .anchor:focus{opacity:1}
 .content th,.content td{border:1px solid var(--line); padding:.4rem .62rem; text-align:left; vertical-align:top}
 .content th{background:var(--line2)}
 .content code{font-family:var(--mono); font-size:.85em; background:var(--line2); padding:.05rem .3rem; border-radius:4px}
+.content pre{overflow-x:auto; margin:.8rem 0; padding:.6rem .8rem; background:var(--line2); border-radius:6px; line-height:1.45}
+.content pre code{padding:0; background:none}
+.content img{max-width:100%; height:auto}
 .mathblock{position:relative; margin:.8rem 0}
 .mathblock>.katex-display{margin:0}
 .katex-display{overflow-x:auto; overflow-y:hidden; padding:.2rem 0; margin:.8rem 0; scrollbar-width:thin; scrollbar-color:var(--line) transparent}
@@ -473,6 +476,8 @@ body.drawer-open .to-top,body.modal-open .to-top{display:none}
   .blk-recall details.reveal>.reveal-body{display:block !important}
   details.reveal>.reveal-body{display:block}
   .mathblock,.katex-display{overflow:visible}
+  .content pre{white-space:pre-wrap; overflow-wrap:anywhere}
+  .content img{max-height:220mm; break-inside:avoid}
   .mathblock[data-scroll]::before,.mathblock[data-scroll]::after,.katex-display[data-scroll]::after{display:none !important}
   ul.is-checkable{list-style:disc; padding-left:1.4rem}
   ul.is-checkable>li{display:list-item; padding:0; margin:.18rem 0}

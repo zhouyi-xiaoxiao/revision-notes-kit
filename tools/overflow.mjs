@@ -19,7 +19,7 @@ for (const pg of names) {
   if (!fs.existsSync(file)) { console.log(`${pg || '/'}: no such page in dist/ (check the name, and run npm run build first)`); bad++; continue; }
   await p.goto(pathToFileURL(file).href);
   const r = await p.evaluate(() => { const W = document.documentElement.clientWidth; const out = [];
-    for (const el of document.querySelectorAll('main *')) { const rc = el.getBoundingClientRect(); if (rc.right > W + 1 && !el.closest('.katex-display,.mathblock,table,.map,.katex.wide,details:not([open]),.katex .hide-tail,.katex svg')) { const k = el.closest('.katex') || el; out.push([k.tagName, k.className.slice?.(0,30), Math.round(rc.right - W), (k.textContent||'').slice(0, 80)]); } }
+    for (const el of document.querySelectorAll('main *')) { const rc = el.getBoundingClientRect(); if (rc.right > W + 1 && !el.closest('.katex-display,.mathblock,table,pre,.map,.katex.wide,details:not([open]),.katex .hide-tail,.katex svg')) { const k = el.closest('.katex') || el; out.push([k.tagName, k.className.slice?.(0,30), Math.round(rc.right - W), (k.textContent||'').slice(0, 80)]); } }
     const seen = new Set(); return out.filter(o => { const s = o[3]; if (seen.has(s)) return false; seen.add(s); return true; }).slice(0, 12); });
   if (!r.length) { console.log(`${name || '/'}: nothing sticks out`); continue; }
   bad++;
