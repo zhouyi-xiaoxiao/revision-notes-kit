@@ -13,7 +13,7 @@ process.on('exit', () => { for (const d of made) fs.rmSync(d, {recursive: true, 
 
 // files: {'content/c/a.md': text or Buffer, ...}; site: keys to add to site.json
 export function makeKit(files, site = {}) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'notes-kit-'));
+  const dir = fs.mkdtempSync(path.join(fs.realpathSync.native(os.tmpdir()), 'notes-kit-'));
   made.push(dir);
   for (const d of ['tools', 'assets']) fs.cpSync(path.join(ROOT, d), path.join(dir, d), {recursive: true});
   fs.copyFileSync(path.join(ROOT, 'package.json'), path.join(dir, 'package.json'));

@@ -28,19 +28,23 @@ export function pictures(content, dist) {
   // For the page dist/<page> made from a file in content/<folder>: a function (src, at) -> address to put in the page
   const forPage = (page, folder) => (src, at) => {
     if (/^([a-z][a-z0-9+.-]*:|\/)/i.test(src)) return src; // a web address, or an address from the top of the site
-    const [, address, tail] = src.match(/^([^?#]*)(.*)$/s);
-    let name = address;
-    try { name = decodeURIComponent(address); } catch { /* a stray % sign: take the name as it is */ }
-    const target = path.posix.join(folder, name);
-    const file = name && !target.startsWith('..') ? find(content, target) : null;
+    const decode = s => { try { return decodeURIComponent(s); } catch { return s; } }; // a stray % sign: take it as it is
+    const inContent = name => { const t = path.posix.join(folder, name); return name && !t.startsWith('..') ? find(content, t) : null; };
+    // A # or ? may be part of the file name, or start a tail such as drawing.svg#layer1
+    let [, name, tail] = src.match(/^([^?#]*)(.*)$/s);
+    name = decode(name);
+    let file = inContent(decode(src));
+    if (file) tail = ''; else file = inContent(name);
     if (!file) {
       // An address that already works from the finished page, such as ../../assets/icon.svg
       const there = path.posix.join(path.posix.dirname(page), name);
       if (name && !there.startsWith('..') && find(dist, there)) return src;
-      problem(at, `picture not found: ${name || '(no file name)'} (looked in content/${folder ? folder + '/' : ''})`);
+      problem(at, `picture not found: ${name + decode(tail) || '(no file name)'} (looked in content/${folder ? folder + '/' : ''})`);
       return src;
     }
     if (!TYPES.test(file)) { problem(at, `not a picture (png, jpg, gif, svg, webp or avif): ${name}`); return src; }
+    const real = path.relative(fs.realpathSync(content), fs.realpathSync(path.join(content, file)));
+    if (real.startsWith('..') || path.isAbsolute(real)) { problem(at, `${name} is a link to a file outside content/: copy the file there`); return src; }
     const out = file.normalize('NFC');
     const to = path.join(dist, ...out.split('/'));
     if (copied.get(out) !== file) {

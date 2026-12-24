@@ -264,11 +264,12 @@ the `.md` file:
 
 The words in square brackets describe the picture for readers who cannot see it. The build copies every picture that a
 page uses into `dist/`, and it appears on the website and in the PDF. Files may be png, jpg, gif, svg, webp or avif, and
-their names may contain spaces, accents and Chinese characters. (If the name contains brackets, or you add a title,
-write the address between `<` and `>`.) On `home.md`, start the address with the course key:
+their names may contain spaces, accents and Chinese characters. (If you add a title,
+write an address with spaces between `<` and `>`.) On `home.md`, start the address with the course key:
 `![...](vectors/angle.svg)`. Pictures on the web can be used by their full address, but the PDF then needs a connection
 when it is made. If a picture is not there, the build names the file and the line; `npm run build:strict` stops with an
-error.
+error. An svg file can contain scripts, which run if somebody opens its address directly, so look at svg files that
+other people send you.
 
 ### Links between pages
 

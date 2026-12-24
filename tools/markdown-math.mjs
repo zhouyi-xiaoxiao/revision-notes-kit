@@ -68,6 +68,9 @@ export function scan(src, max, {onMath, onCode} = {}) {
   }
 }
 
+// Line breaks between the start of the paragraph and the place that is being read
+export const linesBefore = state => state.src.slice(0, state.pos).split('\n').length - 1;
+
 export default function markdownMath(md) {
   // ---------- inside a paragraph, heading or table cell ----------
   md.inline.ruler.before('escape', 'math', (state, silent) => {
@@ -77,9 +80,16 @@ export default function markdownMath(md) {
     if (!silent) {
       const t = state.push(m.display ? 'math_display' : 'math_inline', 'math', 0);
       t.content = state.src.slice(state.pos, m.end);
-      t.meta = {tex: m.tex, next: state.src[m.end] || ''};
+      t.meta = {tex: m.tex, next: state.src[m.end] || '', line: linesBefore(state)};
     }
     state.pos = m.end;
+    return true;
+  });
+  const image = md.inline.ruler.getRules('').find(rule => rule.name === 'image');
+  md.inline.ruler.at('image', (state, silent) => {
+    const line = silent ? 0 : linesBefore(state);
+    if (!image(state, silent)) return false;
+    if (!silent) state.tokens.at(-1).meta = {...state.tokens.at(-1).meta, line};
     return true;
   });
 
@@ -193,17 +203,13 @@ export default function markdownMath(md) {
   }, {alt: ['paragraph', 'reference']});
 
   // ---------- after parsing ----------
-  // Give every formula and picture the line it is on, counted from the start of the text
+  // Formulas and pictures know their line in the paragraph; make that the line in the whole text
   md.core.ruler.after('inline', 'source_lines', state => {
     let line = 0;
     for (const t of state.tokens) {
       if (t.map) line = t.map[0];
       if (t.type !== 'inline') continue;
-      let at = line;
-      for (const c of t.children) {
-        if (/^math_|^image$/.test(c.type)) c.meta = {...c.meta, line: at};
-        at += c.type === 'softbreak' || c.type === 'hardbreak' ? 1 : c.content.split('\n').length - 1;
-      }
+      for (const c of t.children) if (/^math_|^image$/.test(c.type)) c.meta.line += line;
     }
   });
 

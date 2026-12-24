@@ -34,13 +34,13 @@ describe('building sites', {concurrency: 3}, () => {
         'content/home.md': '---\ntitle: Home\n---\n![home](c/top.png)\n',
         'content/c/index.md': '---\ntitle: C\n---\n![intro](top.png)\n',
         'content/c/a01-a.md': page('a01-a', [
-          '## Pictures', '', '![one](top.png)', '![in a folder](img/deep.png "A title")', '![空格](<我的 图.png>)', '![空格](我的 图.png)', '![coded](my%20pic.png)', '',
+          '## Pictures', '', '![one](top.png)', '![in a folder](img/deep.png "A title")', '![空格](<我的 图.png>)', '![空格](我的 图.png)', '![coded](my%20pic.png)', '![brackets](photo (1).png)', '![hash](a#1.png)', '',
           '- in a list ![two](./top.png)', '', '::: note Title', '![in a block](img/deep.png)', '--- solution', '![in a solution](top.png)', ':::', '',
           '![from assets](../../assets/icon.svg) ![web](https://example.org/x.png)', ''].join('\n')),
         'content/c/a02-b.md': page('a02-b', '![hidden](draft.png)\n', 'draft: true\n'),
         'content/c/a03-c.md': page('a03-c', 'Tickets cost $5 and $10.\n').replace('short: a03-c', 'short: "When $a<b$"'),
         'content/c/a04-d.md': page('a04-d', '## 极限\n\n甲\n\n## 级数\n\n乙\n\n## 习题\n\n丙\n\n::: theorem 夹逼定理\n丁\n:::\n'),
-        'content/c/top.png': PNG, 'content/c/img/deep.png': PNG, 'content/c/我的 图.png': PNG, 'content/c/my pic.png': PNG, 'content/c/draft.png': PNG,
+        'content/c/top.png': PNG, 'content/c/img/deep.png': PNG, 'content/c/我的 图.png': PNG, 'content/c/my pic.png': PNG, 'content/c/photo (1).png': PNG, 'content/c/a#1.png': PNG, 'content/c/draft.png': PNG,
       });
       r = await build(kit, '--strict');
       html = exists(kit, 'dist/c/a01-a/index.html') ? read(kit, 'dist/c/a01-a/index.html') : '';
@@ -49,7 +49,7 @@ describe('building sites', {concurrency: 3}, () => {
     test('pictures next to the notes are copied and found from the page', () => {
       assert.equal(r.code, 0, r.out);
       const list = srcs(html);
-      assert.equal(list.length, 10);
+      assert.equal(list.length, 12);
       for (const s of list.filter(s => !s.startsWith('https:'))) {
         assert.doesNotMatch(s, /\s/);
         assert.ok(exists(kit, path.join('dist/c/a01-a', decodeURIComponent(s))), s);
@@ -69,7 +69,7 @@ describe('building sites', {concurrency: 3}, () => {
 
     test('the print version finds the same pictures', () => {
       const list = srcs(read(kit, 'work/print/c.html'));
-      assert.equal(list.length, 10);
+      assert.equal(list.length, 12);
       for (const s of list.filter(s => !s.startsWith('https:'))) assert.ok(exists(kit, path.join('work/print', decodeURIComponent(s))), s);
     });
 
@@ -95,7 +95,7 @@ describe('building sites', {concurrency: 3}, () => {
 
   test('missing pictures and bad formulas are reported with file and line, and stop a strict build', async () => {
     const files = {
-      'content/c/a01-a.md': page('a01-a', 'Text $5 and $6.\n\nMore ![x](gone.png)\n\n::: exercise exam AA01-E1 T\nBody\n\n![y](no/图.png)\n--- solution\n\nOne\ntwo ![z](../../secret.png)\n:::\n\n![t](notes.txt)\n'),
+      'content/c/a01-a.md': page('a01-a', 'Text $5 and $6.\n\nMore ![x](gone.png)\n\n::: exercise exam AA01-E1 T\nBody\n\n![y](no/图.png)\n--- solution\n\nOne\ntwo ![z](../../secret.png)\n:::\n\n![t](notes.txt)\n\nSome `code\nover` two lines ![m](lost.png)\n'),
       'content/c/notes.txt': 'x', 'secret.png': PNG,
     };
     const sum = {'content/c/a01-a.md': page('a01-a', 'One\n\nBad $\\frac{1}$ here.\n')};
@@ -103,7 +103,7 @@ describe('building sites', {concurrency: 3}, () => {
     const [loose, strict, formula] = await Promise.all([build(kit), build(makeKit(files), '--strict'), build(makeKit(sum), '--strict')]);
     assert.equal(loose.code, 0, loose.out);
     assert.equal(strict.code, 2, strict.out);
-    for (const at of ['10: picture not found: gone.png', '15: picture not found: no/图.png', '19: picture not found: ../../secret.png', '22: not a picture']) {
+    for (const at of ['10: picture not found: gone.png', '15: picture not found: no/图.png', '19: picture not found: ../../secret.png', '22: not a picture', '25: picture not found: lost.png']) {
       for (const r of [loose, strict]) assert.ok(r.out.includes('content/c/a01-a.md:' + at), at + '\n' + r.out);
     }
     assert.doesNotMatch(loose.out, /hint/);
@@ -111,5 +111,14 @@ describe('building sites', {concurrency: 3}, () => {
     assert.equal(exists(kit, 'dist/c/notes.txt'), false);
     assert.equal(formula.code, 2);
     assert.match(formula.out, /content\/c\/a01-a\.md:10 /);
+  });
+
+  test('a link in content/ to a file outside it is not published', async t => {
+    const kit = makeKit({'content/c/a01-a.md': page('a01-a', '![x](link.png)\n'), 'secret.txt': 'SECRET'});
+    try { fs.symlinkSync(path.join(kit, 'secret.txt'), path.join(kit, 'content/c/link.png')); } catch { return t.skip('symbolic links are not allowed here'); }
+    const r = await build(kit, '--strict');
+    assert.equal(r.code, 2, r.out);
+    assert.match(r.out, /a01-a\.md:8: link\.png is a link to a file outside content\//);
+    assert.equal(exists(kit, 'dist/c/link.png'), false);
   });
 });

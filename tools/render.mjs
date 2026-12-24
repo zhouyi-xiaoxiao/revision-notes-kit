@@ -4,7 +4,7 @@ import nodePath from 'node:path';
 import * as yaml from 'js-yaml';
 import MarkdownIt from 'markdown-it';
 import katex from 'katex';
-import markdownMath, {scan} from './markdown-math.mjs';
+import markdownMath, {linesBefore, scan} from './markdown-math.mjs';
 
 export const MACROS = {
   '\\R': '\\mathbb{R}', '\\Z': '\\mathbb{Z}', '\\Q': '\\mathbb{Q}', '\\C': '\\mathbb{C}', '\\N': '\\mathbb{N}',
@@ -60,12 +60,13 @@ md.inline.ruler.after('image', 'image_with_spaces', (state, silent) => {
   if (!state.src.startsWith('![', state.pos)) return false;
   const end = md.helpers.parseLinkLabel(state, state.pos + 1, false);
   if (end < 0) return false;
-  const m = /^\(\s*([^\s()<>"][^()<>"\n]*\.(?:png|jpe?g|gif|svg|webp|avif))\s*\)/i.exec(state.src.slice(end + 1, Math.min(state.posMax, end + 1000)));
+  const m = /^\(\s*([^\s()<>"](?:[^()<>"\n]|\([^()<>"\n]*\))*\.(?:png|jpe?g|gif|svg|webp|avif))\s*\)/i.exec(state.src.slice(end + 1, Math.min(state.posMax, end + 1000)));
   const src = m && md.normalizeLink(m[1]);
   if (!m || !md.validateLink(src)) return false;
   if (!silent) {
     const t = state.push('image', 'img', 0);
     t.attrs = [['src', src], ['alt', '']];
+    t.meta = {line: linesBefore(state)};
     t.content = state.src.slice(state.pos + 2, end);
     t.children = [];
     md.inline.parse(t.content, md, state.env, t.children);
@@ -259,16 +260,18 @@ export {esc};
 const INDEXED_BLOCK_TYPES = new Set(['definition', 'theorem', 'example', 'mistake', 'warning', 'checklist']);
 
 // Cut a text at its ## and ### headings: [{text, line}, {heading, line}, {text, line}, ...], line counted from 0.
-// Lines inside a code block are never headings.
+// A line that looks like a heading inside a code block is only {inCode}: its text stays with the code.
 function splitHeadings(text) {
   const code = codeBlocks(text).filter(b => b.closed);
-  const out = []; let buf = [];
-  const lines = text.split('\n');
-  const flush = i => { out.push({text: buf.join('\n'), line: i - buf.length}); buf = []; };
-  for (const [i, line] of lines.entries()) {
-    if (/^#{2,3} /.test(line) && !code.some(b => i >= b.from && i < b.to)) { flush(i); out.push({heading: line, line: i}); } else buf.push(line);
+  const lineAt = pos => text.slice(0, pos).split('\n').length - 1;
+  const out = []; let last = 0;
+  for (const m of text.matchAll(/^#{2,3} .*$/gm)) {
+    const line = lineAt(m.index);
+    if (code.some(b => line >= b.from && line < b.to)) { out.push({inCode: m[0]}); continue; }
+    out.push({text: text.slice(last, m.index), line: lineAt(last)}, {heading: m[0], line});
+    last = m.index + m[0].length;
   }
-  flush(lines.length);
+  out.push({text: text.slice(last), line: lineAt(last)});
   return out;
 }
 
@@ -280,15 +283,23 @@ export function renderNodes(fm, nodes, where, ctx = {}) {
   let cur = {title: fm.title, id: '', text: []};
   const used = new Set();
   const uniq = id => { let k = id, n = 2; while (used.has(k)) k = id + '-' + n++; used.add(k); return k; };
+  // Version 1.0.0 called every title without Latin letters or digits "section", and counted lines starting with ## in
+  // code as headings. Those names stay taken, so that the numbers in all other anchors (setup-2) are what they were.
+  const anchor = (title, prefix = '') => {
+    const slug = slugify(title);
+    if (/[^\x00-\x7f]/.test(slug)) uniq(prefix + 'section');
+    return uniq(prefix + slug);
+  };
   for (const nd of nodes) {
     if (nd.kind === 'md') {
       // split by headings to add ids
-      for (const {heading, text: seg, line} of splitHeadings(nd.text)) {
+      for (const {heading, inCode, text: seg, line} of splitHeadings(nd.text)) {
+        if (inCode) { anchor(inCode.replace(/^#+/, '').trim()); continue; }
         const here = {...ctx, line: (nd.line || 1) + line};
         const h = heading?.match(/^(#{2,3}) (.*)$/);
         if (h) {
           const level = h[1].length; const title = h[2].trim();
-          const id = uniq(slugify(title));
+          const id = anchor(title);
           if (level === 2) { toc.push({id, title}); sections.push(cur); cur = {title, id, text: []}; }
           const tier = level === 3 ? ({'warm-up': 'warmup', 'standard': 'standard', 'exam level': 'exam', 'challenge': 'challenge'})[title.toLowerCase()] : null;
           out.push(`<h${level} id="${id}"${tier ? ` class="tierhead tier-${tier}" data-tier-head="${tier}"` : ''}><a class="anchor" href="#${id}" aria-label="Link to section: ${esc(title)}">#</a>${mdToHtml(title, where, true, here)}</h${level}>`);
@@ -325,7 +336,7 @@ export function renderNodes(fm, nodes, where, ctx = {}) {
         }
         const extra = extraKeys.map(k => `<details class="reveal ${k}"><summary>${k === 'solution' ? 'Solution' : k[0].toUpperCase() + k.slice(1)}</summary><div class="reveal-body">${part(k, where)}</div></details>`).join('');
         const title = arg ? `<span class="btitle">${heading(arg)}</span>` : '';
-        const bid = arg ? uniq(type + '-' + slugify(arg)) : '';
+        const bid = arg ? anchor(arg, type + '-') : '';
         const idAttr = bid ? ` id="${bid}"` : '';
         out.push(`<div class="blk blk-${type}"${idAttr}><div class="blabel"><span class="bkind">${label}</span>${title}</div><div class="bbody">${body}${extra}</div></div>`);
         const bPlain = plainText(P.body);

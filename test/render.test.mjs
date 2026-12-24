@@ -203,6 +203,21 @@ test('anchors of headings with Latin letters or digits are what they were', () =
   ]) assert.equal(slugify(title), id, title);
 });
 
+test('numbers at the end of anchors are given out as in 1.0.0', () => {
+  const ids = nodes => [...renderNodes({title: 't'}, nodes, 'w').html.matchAll(/<(?:h[23]|div class="blk[^"]*") id="([^"]+)"/g)].map(m => m[1]);
+  const md = text => ids([{kind: 'md', text}]);
+  assert.deepEqual(md('## 极限\n\n## 级数\n\n## Section 2'), ['极限', '级数', 'section-2-2']);
+  assert.deepEqual(md('## 极限\n\n## Section\n\n## $x$'), ['极限', 'section-2', 'section-3']);
+  assert.deepEqual(md('## Install\n\n```sh\n## Setup\n```\n\n## Setup'), ['install', 'setup-2']);
+  assert.deepEqual(ids(['夹逼', '比较', 'Section 2'].map(arg => ({kind: 'block', type: 'theorem', arg, parts: {body: 'x'}}))), ['theorem-夹逼', 'theorem-比较', 'theorem-section-2-2']);
+});
+
+test('unusual line separators in a heading do not stop the build', () => {
+  for (const s of ['## Title\u2028', '## Title\u2028more', '## Title\u2029', '## Title\r']) {
+    assert.match(renderNodes({title: 't'}, [{kind: 'md', text: `${s}\n\nText`}], 'w').html, /<h2 id="title">/, JSON.stringify(s));
+  }
+});
+
 // ---------- headings and code ----------
 test('a line starting with ## inside a code block is not a heading', () => {
   const r = renderNodes({title: 't'}, [{kind: 'md', text: '## Real\n\n```py\n## comment\nx = 1\n```\n\n## Next'}], 'w');
