@@ -1208,8 +1208,9 @@
   // found by its pairs of characters if at least half of them occur ("极限定义" finds "极限的定义").
   const HAN = '\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}';
   const hasHan = new RegExp(`[${HAN}]`, 'u');
-  const scriptChange = new RegExp(`(?<=[${HAN}])(?=[^\\s${HAN}])|(?<=[^\\s${HAN}])(?=[${HAN}])`, 'gu');
-  const splitTerms = v => (words ? v.replace(scriptChange, ' ') : v).split(/\s+/).filter(Boolean);
+  // (written without looking behind, which Safari before 16.4 cannot read)
+  const hanEnds = new RegExp(`([${HAN}])(?=[^\\s${HAN}])`, 'gu'), hanStarts = new RegExp(`([^\\s${HAN}])(?=[${HAN}])`, 'gu');
+  const splitTerms = v => (words ? v.replace(hanEnds, '$1 ').replace(hanStarts, '$1 ') : v).split(/\s+/).filter(Boolean);
   // Where a term is found in a text: {parts, of}, or null if it is not there. The parts are what gets highlighted.
   const findTerm = (text, term) => {
     if (text.includes(term)) return {parts: [term], of: 1};

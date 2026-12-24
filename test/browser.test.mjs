@@ -76,7 +76,7 @@ describe('a Chinese site in the browser', {skip: chrome ? false : 'no Chrome or 
   });
 
   test('flashcards by week', () => {
-    assert.deepEqual(said('summary', 'week'), ['全部（3 张）', '还剩 3 张，共 3 张', '第 1 周 (2)', '还剩 2 张，共 2 张', '第2周 (1)', '还剩 1 张，共 1 张']);
+    assert.deepEqual(said('summary', 'week'), ['全部（3 张）', '还剩 3 张，共 3 张', '第 1 周 (2)', '还剩 2 张，共 2 张', '第二周 (1)', '还剩 1 张，共 1 张']);
     assert.ok(said('summary', 'cards done').includes('3 张卡片全部过了一遍，其中 1 张选过“再来一次”。'));
     assert.ok(said('summary', 'cards done').includes('3 张卡片全部过了一遍，一次都没有答错。'));
   });

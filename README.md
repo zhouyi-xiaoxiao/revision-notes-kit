@@ -319,19 +319,20 @@ npm run qa -- --site=examples/zh
 ```
 
 `--site=FOLDER` works for any folder with a `site.json` and a `content/` folder in it, so several sites can share one copy
-of the kit. `--out=FOLDER` puts `dist/` and `work/` somewhere else.
+of the kit. `--out=FOLDER` puts `dist/` and `work/` somewhere else. In such folders the build leaves a small file,
+`.revision-notes-kit`, in `dist/` and `work/print/`; if it finds files there without it, it stops and leaves them alone.
 
 The kit recognises a few things by their words. On a Chinese site these work in Chinese, and the English words still
 work too:
 
 | English | 中文 |
 |---|---|
-| `### Warm-up`, `### Standard`, `### Exam level`, `### Challenge` | `### 热身`, `### 常规` (or `标准`, `基础`), `### 考试难度`, `### 挑战` (or `提高`) |
+| `### Warm-up`, `### Standard`, `### Exam level`, `### Challenge` | `### 热身`, `### 常规` (or `标准`, `基础题`), `### 考试难度`, `### 挑战` (or `提高题`) |
 | `[3 marks]` | `[3 分]`, `（3 分）`, `【3 分】` |
-| `[Total: 10 marks]` | `[共 10 分]`, `（满分 10 分）`, `（本题满分 10 分）`, `[总分：10 分]` |
+| `[Total: 10 marks]` | `[共 10 分]`, `（满分 10 分）`, `（本小题满分 10 分）`, `（总分：10 分）`, `（每小题 5 分，共 10 分）` |
 | `## Set A`, `## Set B` | `## A 卷`, `## B 卷` (or `A 组`, `A 套`, `试卷 A`) |
-| `## Week 2 — Infinite series` | `## 第 2 周 — 无穷级数`, `## 第 2 周：无穷级数` |
-| a paragraph with "should be able to" above a list | a paragraph with 应该能, 应当能, 应能, 将能 or 能够： above a list |
+| `## Week 2 — Infinite series` | `## 第 2 周 — 无穷级数`, `## 第二周：无穷级数` |
+| a paragraph with "should be able to" above a list | a paragraph with 应该能, 应该会, 应该可以, 能够： or 学习目标： above a list |
 | `lecture: "Lecture notes: Chapter 1"` | `lecture: "讲义：第 1 章"` |
 
 The words after `:::` (`::: definition`, `::: exercise warmup`), `--- hint` and the keys of the front matter
@@ -339,7 +340,8 @@ stay in English. Question numbers are still written in Latin letters and digits,
 
 A site that is not in English also treats Chinese text as Chinese: a line break inside a sentence does not leave a gap,
 `**定义：**设` is bold, question parts can be written `（1）`, `(1)` or `①`, one character is enough to search, and 极限定义
-finds 极限的定义. The pages and PDFs use the Chinese fonts of the computer that shows or prints them; on Linux, install
+finds 极限的定义. (To mark an equation with a star, write `（\*）`: two stars in one paragraph make the text between them
+italic.) The pages and PDFs use the Chinese fonts of the computer that shows or prints them; on Linux, install
 one first (for example the package `fonts-noto-cjk`), or the PDFs will show empty boxes.
 
 ### Add a language
@@ -348,7 +350,7 @@ one first (for example the package `fonts-noto-cjk`), or the PDFs will show empt
 2. Translate the texts on the right of each colon. Keep the parts in braces, such as `{n}`: the kit fills them in.
    - `meta`: the name of the language, and the tag that goes into the pages (`fr`).
    - `recognise`: what the kit looks for in the notes, as in the table above. Each entry is a list, so you can give several
-     ways of writing the same thing.
+     ways of writing the same thing. Round, square and full-width brackets count as the same, so one of them is enough.
    - Texts with a number can have several forms: `{"one": "{n} exercice", "other": "{n} exercices"}`. The names of the
      forms are those of [Unicode](https://cldr.unicode.org/index/cldr-spec/plural-rules); Chinese only needs `other`.
 3. Put `"lang": "fr"` in `site.json` and build. If a text is missing, or a part in braces is lost, the build stops and

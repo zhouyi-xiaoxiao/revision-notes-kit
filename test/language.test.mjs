@@ -2,7 +2,7 @@ import {afterEach, describe, test} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import {allForms, formsSource, found, localeProblems, scriptData, t, tHtml, useLanguage} from '../tools/locale.mjs';
+import {formsSource, found, localeProblems, scriptData, t, tHtml, useLanguage} from '../tools/locale.mjs';
 import {extractMarks, mdToHtml, plainText, renderNodes} from '../tools/render.mjs';
 import {ROOT, build, exists, makeKit, page, read, withoutMaths, zhSite} from './helpers.mjs';
 
@@ -55,7 +55,7 @@ test('plural forms', () => {
   assert.throws(() => useLanguage('xx'), /no language "xx"\. Known languages: en, zh-Hans/);
   assert.throws(() => useLanguage('../package'), /no language/);
   useLanguage('zh-hans'); // capitals do not matter
-  assert.equal(tHtml('page.headingLink', {title: '<i>'}), '本节链接：<i>');
+  assert.equal(tHtml('page.headingLink', {title: '<i>'}), '链接到本节：<i>');
 });
 
 // ---------- words that the kit looks for ----------
@@ -68,14 +68,21 @@ test('English forms are recognised exactly as before', () => {
     return sum;
   };
   for (const s of ['[3 marks]', '[1 mark] [2marks] [4 MARKS]', '[3 marks] [Total: 10 marks]', '[total:7mark]', '[3 分]', '（3 分）', '[ 3 marks]', '[3 markss]', '3 marks', '[Total 5 marks]', '[Total:\n8 marks]', '[3  marks][4\nmark]']) assert.equal(extractMarks(s), before(s), s);
-  const loose = new RegExp(`^(?:${formsSource(allForms('week'))})`, 'i'), exact = new RegExp(formsSource(allForms('week'), true));
+  const loose = new RegExp(`^(?:${formsSource('week')})`, 'i');
   for (const s of ['Week 2 — x', 'week  12', 'Week2', 'Weeks 2', 'My Week 2', '第 2 周', 'WEEK\t3']) {
     assert.equal(loose.exec(s) && found(loose.exec(s)), /^Week\s+(\d+)/i.exec(s)?.[1] ?? null, s);
-    assert.equal(exact.exec(s) && found(exact.exec(s)), /Week (\d+)/.exec(s)?.[1] ?? null, s);
   }
   assert.deepEqual(headings('### Warm-up\n\n### STANDARD\n\n### Exam level\n\n### Exam  level\n\n### Self-test\n\n### 热身').map(h => h.match(/data-tier-head="(\w+)"/)?.[1]), ['warmup', 'standard', 'exam', undefined, undefined, undefined]);
   assert.doesNotMatch(headings('## Set A\n\n## A 卷', 2).join(), /data-set/);
   assert.equal(scriptData(), null);
+  // What assets/site.js looks for on an English site is written there, so it has to be changed together with en.json
+  const js = read(ROOT, 'assets/site.js');
+  assert.ok(js.includes(`words ? words.goals : '${en.recognise.goals.join('|')}'`) && js.includes("words ? words.week : '^Week\\\\s+\\\\d+'"));
+  assert.deepEqual(en.recognise.week, ['Week {n}']);
+});
+
+test('assets/site.js can be read by older browsers', () => {
+  assert.doesNotMatch(read(ROOT, 'assets/site.js'), /\(\?<[=!]/); // Safari before 16.4 stops at (?<= and (?<!
 });
 
 test('marks in Chinese and in English on a Chinese site', () => {
@@ -83,12 +90,27 @@ test('marks in Chinese and in English on a Chinese site', () => {
   for (const [s, n] of [
     ['[3 分]', 3], ['[3分]', 3], ['[3 marks]', 3], ['[3 marks] 和 [2 分]', 5], ['（1）证明。（3 分）\n（2）计算。(4分)', 7], ['【5 分】［2 分］', 7],
     ['[2 分] [2 分] [共 10 分]', 10], ['（本题满分 12 分）\n（1）[5 分]', 12], ['[总分：8 分]', 8], ['[Total: 9 marks] [1 分]', 9],
-    ['用时 3 分钟，得 3 分', 0], ['[3 分钟]', 0], ['（第 3 分册）', 0],
+    ['（本小题满分 12 分）\n（1）[5 分]\n（2）[7 分]', 12], ['（1）（本小题 4 分）（2）（本小题 6 分）', 10], ['（本题共 12 分）', 12], ['（本题 6 分）', 6], ['（总分 10 分）', 10],
+    ['【总分: 8 分】', 8], ['[满分:10 分]', 10], ['（每小题 3 分，共 12 分）', 12], ['(共 3 小题, 满分 15 分)', 15], ['（３分）', 3], ['（3 分)', 3], ['（本题满分１２分）', 12],
+    ['（三分）', 0], ['（每小题 3 分）', 0], ['用时 3 分钟，得 3 分', 0], ['[3 分钟]', 0], ['（第 3 分册）', 0],
   ]) assert.equal(extractMarks(s), n, s);
+});
+
+test('weeks and goals on a Chinese site', () => {
+  useLanguage('zh-Hans');
+  const week = new RegExp(`^(?:${formsSource('week')})`, 'i'), goals = new RegExp(scriptData().goals, 'i');
+  for (const [s, n] of [['第 2 周', '2'], ['第１２周：甲', '12'], ['第二周', '2'], ['第十周', '10'], ['第十二周', '12'], ['第二十周', '20'], ['第二十一周', '21'], ['Week 3', '3'], ['第一二周', '一二'], ['第几周', null], ['本周', null]]) {
+    const m = week.exec(s);
+    assert.equal(m && found(m), n, s);
+    assert.equal(new RegExp(scriptData().week, 'i').exec(s)?.[0] ?? null, m && m[0], s);
+  }
+  for (const s of ['学完这一页，你应该能够：', '你应该会：', '你应该可以：', '学习目标：', 'You should be able to:']) assert.match(s, goals);
+  for (const s of ['系统的响应能力包括：', '我们将能量分成两部分：', '注意：']) assert.doesNotMatch(s, goals);
 });
 
 test('tier headings and sets in Chinese and in English on a Chinese site', () => {
   useLanguage('zh-Hans');
+  assert.deepEqual(headings('### 基础\n\n### 提高\n\n### 基础题\n\n### 提高题').map(h => h.match(/data-tier-head="(\w+)"/)?.[1]), [undefined, undefined, 'standard', 'challenge']);
   const tiers = headings('### 热身\n\n### 常规题\n\n### 标准\n\n### 考试难度\n\n### 挑战\n\n### Warm-up\n\n### 其他').map(h => h.match(/data-tier-head="(\w+)"/)?.[1]);
   assert.deepEqual(tiers, ['warmup', 'standard', 'standard', 'exam', 'challenge', 'warmup', undefined]);
   const sets = headings('## A 卷\n\n## B组\n\n## 试卷 B\n\n## Set A\n\n## A 卷说明\n\n## C 卷', 2);
@@ -123,7 +145,8 @@ test('question parts （1）, (1) and ① start a new line', () => {
   assert.equal(mdToHtml(src).match(/<p>/g).length, 1);
   useLanguage('zh-Hans');
   assert.equal(mdToHtml(src), '<p>设 x。</p>\n<p>（1）证明。</p>\n<p>(2) 计算。</p>\n<p>①甲</p>\n<p>（a）乙</p>\n');
-  assert.equal(mdToHtml('由\n（1）式得。').match(/<p>/g).length, 1);
+  for (const s of ['由\n（1）式得。', '由\n（1）可知，成立。', '由\n（1）和（2）得', '比较\n(1) 与 (2)']) assert.equal(mdToHtml(s).match(/<p>/g).length, 1, s);
+  assert.equal(mdToHtml('设 x。\n（1）与 x 轴平行的切线').match(/<p>/g).length, 2);
   assert.equal(mdToHtml('- 甲\n  （1）乙').match(/<li>/g).length, 1);
 });
 
@@ -200,12 +223,37 @@ describe('building sites in another language', {concurrency: 3}, () => {
   });
 
   test('--out does not empty a folder that the kit did not make', async () => {
-    const kit = makeKit({'content/c/a01-a.md': page('a01-a', '甲\n'), 'other/dist/thesis.txt': 'mine'});
-    const r = await build(kit, '--out=other');
-    assert.equal(r.code, 1);
-    assert.match(r.out, /was not made by this kit/);
-    assert.equal(read(kit, 'other/dist/thesis.txt'), 'mine');
+    const theirs = {'a/dist/thesis.txt': 'mine', 'b/dist/build-info.json': '{}', 'b/dist/app.js': 'mine', 'c/work/print/thesis.html': 'mine'};
+    const kit = makeKit({'content/c/a01-a.md': page('a01-a', '甲\n'), ...theirs});
+    for (const r of await Promise.all(['a', 'b', 'c'].map(d => build(kit, '--out=' + d)))) {
+      assert.equal(r.code, 1);
+      assert.match(r.out, /was not made by this kit/);
+    }
+    for (const [f, text] of Object.entries(theirs)) assert.equal(read(kit, f), text, f);
+    // Both folders are looked at before one is emptied
+    assert.equal((await build(kit, '--out=d')).code, 0);
+    fs.rmSync(path.join(kit, 'd/work/print'), {recursive: true});
+    fs.mkdirSync(path.join(kit, 'd/work/print'));
+    fs.writeFileSync(path.join(kit, 'd/work/print/thesis.html'), 'mine');
+    assert.equal((await build(kit, '--out=d')).code, 1);
+    assert.ok(exists(kit, 'd/dist/index.html'));
     const none = await build(kit, '--site=nowhere');
     assert.match(none.out, /there is no site\.json in nowhere/);
+  });
+
+  test('a site in another folder can be built again after a mistake in the notes', async () => {
+    const kit = makeKit({'content/c/a01-a.md': page('a01-a', '甲\n')});
+    fs.mkdirSync(path.join(kit, 'mine'));
+    for (const f of ['content', 'site.json']) fs.renameSync(path.join(kit, f), path.join(kit, 'mine', f));
+    const notes = path.join(kit, 'mine/content/c/a01-a.md');
+    assert.equal((await build(kit, '--site=mine')).code, 0);
+    fs.writeFileSync(notes, page('a01-a', '::: note\n甲\n'));
+    const wrong = await build(kit, '--site=mine');
+    assert.notEqual(wrong.code, 0);
+    assert.match(wrong.out, /unclosed ::: note/);
+    fs.writeFileSync(notes, page('a01-a', '::: note\n甲\n:::\n'));
+    const r = await build(kit, '--site=mine');
+    assert.equal(r.code, 0, r.out);
+    assert.ok(exists(kit, 'mine/dist/build-info.json'));
   });
 });

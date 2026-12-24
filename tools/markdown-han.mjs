@@ -38,11 +38,11 @@ export default function markdownHan(md) {
   };
 
   // Question parts written as （1）, (1), （a） or ① on their own lines start a new paragraph, as (a) does everywhere.
-  // "(1) 式" at the start of a line is a reference to an equation.
+  // "（1）式", "（1）可知" or "（1）和（2）" at the start of a line refers to an equation.
   md.block.ruler.before('lheading', 'question_part_han', (state, line, _, silent) => {
     if (isEnglish() || !silent) return false;
     const at = state.bMarks[line] + state.tShift[line];
     return (at === 0 || state.src[at - 1] === '\n')
-      && /^(?:[（(](?:[a-h]|i|ii|iii|iv|v|vi|vii|viii|\d{1,2})[）)](?!\s*式)|[①-⑳])/.test(state.src.slice(at, state.eMarks[line]));
+      && /^(?:[（(](?:[a-h]|i|ii|iii|iv|v|vi|vii|viii|\d{1,2})[）)](?!\s*(?:式|可知|可得|可见|知|得|的|(?:和|与|、)\s*[（(]))|[①-⑳])/.test(state.src.slice(at, state.eMarks[line]));
   }, {alt: ['paragraph', 'reference', 'blockquote', 'list']});
 }

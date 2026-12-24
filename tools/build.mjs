@@ -4,8 +4,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {parseFile, renderNodes, mathErrors, mathHints, mdToHtml, plainText, esc, TIERS} from './render.mjs';
 import {pictures} from './images.mjs';
-import {allForms, formsSource, found, htmlLang, ownForms, scriptData, t, tHtml, useLanguage} from './locale.mjs';
-import {DIST, ROOT, SITE_DIR, WORK, emptyFolder, readSite} from './paths.mjs';
+import {allForms, formsSource, found, htmlLang, ownForms, ownFormsSource, scriptData, t, tHtml, useLanguage} from './locale.mjs';
+import {DIST, ROOT, SITE_DIR, WORK, emptyFolders, readSite} from './paths.mjs';
 
 const WORK_PRINT = path.join(WORK, 'print');
 const SITE = readSite();
@@ -23,8 +23,7 @@ const STORE = SITE.storagePrefix || 'notes';
 // Colour theme of a course: a class name defined in assets/site.css (falls back to the course key)
 const theme = c => c.theme || c.key;
 
-emptyFolder(DIST, dir => fs.existsSync(path.join(dir, 'build-info.json')));
-emptyFolder(WORK_PRINT, dir => fs.readdirSync(dir).every(f => f.endsWith('.html')));
+emptyFolders(DIST, WORK_PRINT);
 const write = (rel, s) => { const p = path.join(DIST, rel); fs.mkdirSync(path.dirname(p), {recursive: true}); fs.writeFileSync(p, s); };
 
 // ---------- assets ----------
@@ -149,7 +148,7 @@ function linkSlugs(html, file) {
 
 // Link `## Week k — ...` headings on summary pages back to the corresponding topic page (valid HTML, no nested <a>)
 // In other languages the heading is, for example, `## 第 2 周 — ...` or `## 第 2 周：...`
-const WEEK_START = `Week (\\d+)\\s*[—–-]\\s*${ownForms('week').length ? `|(?:${formsSource(ownForms('week'))})(?:\\s*[—–:：-]+\\s*|\\s+|(?=<))` : ''}`;
+const WEEK_START = `Week (\\d+)\\s*[—–-]\\s*${ownForms('week').length ? `|(?:${ownFormsSource('week')})(?:\\s*[—–:：,，·-]+\\s*|\\s+|(?=<))` : ''}`;
 const WEEK_HEADING = new RegExp(`(<h2 id="([^"]+)">)(<a class="anchor"[^>]*>#<\\/a>)((?:${WEEK_START})[\\s\\S]*?)(<\\/h2>)`, 'g');
 function linkSummaryWeeks(html, course, file) {
   const byWeek = Object.fromEntries(course.topics.map(t => [String(t.fm.week), t]));
@@ -190,7 +189,7 @@ function renderToc(toc, file, isSummary) {
   if (toc.length <= 2) return '';
   if (isSummary && toc.length > 6) {
     const items = toc.map(({id, title}) => {
-      const wm = title.match(new RegExp(`^(?:${formsSource(allForms('week'))})`, 'i'));
+      const wm = title.match(new RegExp(`^(?:${formsSource('week')})`, 'i'));
       const connections = allForms('connections').some(f => title.toLowerCase().includes(f.toLowerCase()));
       const short = wm ? t('page.weekTab', {week: found(wm)}) : (connections ? t('page.connectionsTab') : title.slice(0, 8));
       const fullPlain = plainText(title);

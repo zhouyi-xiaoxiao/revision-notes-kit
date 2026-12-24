@@ -101,16 +101,28 @@ export const tHtml = (key, vars = {}) => fill(esc(pick(key, vars.n)), vars);
 export const ownForms = key => (english ? [] : own[key]);
 export const allForms = key => [...ENGLISH.recognise[key], ...ownForms(key)];
 
-// A form such as "[{n} marks]" as the source of a regular expression with one group. A space matches any number of
-// spaces, or none unless it comes after a letter ("Week 2", but "第 2 周" and "第2周"). With exact, a space after a
-// letter is one space.
-const formSource = (form, exact) => form
-  .replace(/[.*+?^$()|[\]\\]/g, '\\$&')
-  .replace(/(.?) +/gu, (m, before) => before + (/(?!\p{Script=Han})\p{L}/u.test(before) ? (exact ? ' ' : '\\s+') : '\\s*'))
-  .replace('{n}', '(\\d+)').replace('{set}', '([AB])');
-export const formsSource = (forms, exact = false) => forms.map(f => formSource(f, exact)).join('|');
-// The number or letter found by such an expression
-export const found = m => m.slice(1).find(x => x !== undefined);
+// A form such as "[{n} marks]" as a regular expression with one group. A space matches any number of spaces, or none
+// unless it comes after a letter ("Week 2", but "第 2 周" and "第2周").
+// In the forms of another language, brackets, colons, commas and digits also match their other shapes: "[{n} 分]" finds
+// （3 分）, 【3 分】 and [３分], and "第 {n} 周" also finds 第二周.
+const ALIKE = ['[［(（【', ']］)）】', ':：', ',，'];
+const formSource = (form, key, own) => form.replace(/\{(\w+)\}|( +)|./gsu, (c, name, space, at) => {
+  if (name === 'set') return own ? '([ABＡＢ])' : '([AB])';
+  if (name) return !own ? '(\\d+)' : key === 'week' ? '([\\d０-９]+|[一二三四五六七八九十]+)' : '([\\d０-９]+)';
+  if (space) return /(?!\p{Script=Han})\p{L}$/u.test(form.slice(0, at)) ? '\\s+' : '\\s*';
+  const shapes = own && ALIKE.find(s => s.includes(c));
+  return shapes ? `[${shapes.replace(/[[\]]/g, '\\$&')}]${/[:,]/.test(shapes) ? '\\s*' : ''}` : c.replace(/[.*+?^${}()|[\]\\]/, '\\$&');
+});
+export const ownFormsSource = key => ownForms(key).map(f => formSource(f, key, true)).join('|');
+export const formsSource = key => [...ENGLISH.recognise[key].map(f => formSource(f, key, false)), ...ownForms(key).map(f => formSource(f, key, true))].join('|');
+// The number or letter found by such an expression, in plain digits or letters
+export function found(m) {
+  const s = m.slice(1).find(x => x !== undefined).normalize('NFKC');
+  const digit = c => ' 一二三四五六七八九'.indexOf(c || ' ');
+  if (digit(s) > 0 && s.length === 1) return String(digit(s));
+  const han = s.match(/^([一二三四五六七八九]?)十([一二三四五六七八九]?)$/);
+  return han ? String((digit(han[1]) || 1) * 10 + digit(han[2])) : s;
+}
 
 // What assets/site.js needs in another language: its texts, and the words it looks for. Nothing for English.
 export function scriptData() {
@@ -120,7 +132,7 @@ export function scriptData() {
   return {
     lang: htmlTag, text,
     goals: allForms('goals').map(f => f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'),
-    week: `^(?:${formsSource(allForms('week')).replace(/\(\\d\+\)/g, '\\d+')})`,
+    week: `^(?:${formsSource('week')})`,
   };
 }
 

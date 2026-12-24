@@ -31,12 +31,19 @@ export function readSite() {
   return JSON.parse(fs.readFileSync(file, 'utf8'));
 }
 
-// Empty a folder that a build made. In a folder given with --site or --out, stop if there is something else in it.
-export function emptyFolder(dir, isOurs) {
-  if ((site || out) && fs.existsSync(dir) && fs.readdirSync(dir).length && !isOurs(dir)) {
-    console.error(`${path.relative(process.cwd(), dir)} was not made by this kit, so it is left alone. Move it away, or choose another folder with --out.`);
+// Empty the folders that a build writes. dist/ and work/print/ in the kit's own folder are always emptied. Anywhere else
+// a folder that has something in it must have the mark that a build leaves there; all are checked before any is emptied.
+const MARK = '.revision-notes-kit';
+export function emptyFolders(...dirs) {
+  const elsewhere = path.relative(ROOT, OUT_DIR) !== '';
+  const taken = elsewhere ? dirs.filter(d => fs.existsSync(d) && fs.readdirSync(d).length && !fs.existsSync(path.join(d, MARK))) : [];
+  if (taken.length) {
+    for (const d of taken) console.error(`${path.relative(process.cwd(), d)} was not made by this kit, so it is left alone. Move it away, or choose another folder with --out.`);
     process.exit(1);
   }
-  fs.rmSync(dir, {recursive: true, force: true});
-  fs.mkdirSync(dir, {recursive: true});
+  for (const d of dirs) {
+    fs.rmSync(d, {recursive: true, force: true});
+    fs.mkdirSync(d, {recursive: true});
+    if (elsewhere) fs.writeFileSync(path.join(d, MARK), 'Made by revision-notes-kit. Every build empties this folder first.\n');
+  }
 }

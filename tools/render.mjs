@@ -6,7 +6,7 @@ import MarkdownIt from 'markdown-it';
 import katex from 'katex';
 import markdownMath, {linesBefore, scan} from './markdown-math.mjs';
 import markdownHan, {joinHan, tidyHan} from './markdown-han.mjs';
-import {allForms, esc, formsSource, found, isEnglish, ownForms, t, tHtml} from './locale.mjs';
+import {allForms, esc, formsSource, found, isEnglish, ownForms, ownFormsSource, t, tHtml} from './locale.mjs';
 
 export const MACROS = {
   '\\R': '\\mathbb{R}', '\\Z': '\\mathbb{Z}', '\\Q': '\\mathbb{Q}', '\\C': '\\mathbb{C}', '\\N': '\\mathbb{N}',
@@ -212,10 +212,10 @@ export function plainText(src) {
 // The marks of a question: the total if it is given ("[Total: 10 marks]"), or the sum of all "[3 marks]"
 export function extractMarks(body) {
   const s = String(body || '');
-  const tot = s.match(new RegExp(formsSource(allForms('totalMarks')), 'i'));
+  const tot = s.match(new RegExp(formsSource('totalMarks'), 'i'));
   if (tot) return parseInt(found(tot), 10);
   let sum = 0;
-  for (const m of s.matchAll(new RegExp(formsSource(allForms('marks')), 'gi'))) sum += parseInt(found(m), 10);
+  for (const m of s.matchAll(new RegExp(formsSource('marks'), 'gi'))) sum += parseInt(found(m), 10);
   return sum;
 }
 
@@ -265,7 +265,7 @@ export {esc};
 // Headings that are recognised by their words: "### Warm-up" gives the tier, and "## A 卷" (another language's
 // "## Set A", which is found by its anchor) the set of a practice paper
 const tierOf = title => TIERS.find(k => k !== 'selftest' && allForms(k).some(f => f.toLowerCase() === title.toLowerCase()));
-const setOf = title => { const m = ownForms('set').length && title.match(new RegExp(`^(?:${formsSource(ownForms('set'))})$`)); return m ? found(m) : null; };
+const setOf = title => { const m = ownForms('set').length && title.match(new RegExp(`^(?:${ownFormsSource('set')})$`)); return m ? found(m) : null; };
 
 const INDEXED_BLOCK_TYPES = new Set(['definition', 'theorem', 'example', 'mistake', 'warning', 'checklist']);
 
