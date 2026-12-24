@@ -1,16 +1,20 @@
 // Render work/print/<course>.html to dist/pdf/<file>.pdf (A4, page numbers).
-// usage: node tools/pdf.mjs [--verbose]   (--verbose also prints the scaling counts as JSON)
+// usage: node tools/pdf.mjs [--verbose] [--site=FOLDER] [--out=FOLDER]   (--verbose also prints the scaling counts as JSON)
 // Scales down any overflowing display equations / tables / svgs against A4 printable width (180mm ≈ 680px at 96dpi).
 import fs from 'node:fs';
 import path from 'node:path';
-import {fileURLToPath, pathToFileURL} from 'node:url';
+import {pathToFileURL} from 'node:url';
 import {chromium} from 'playwright-core';
 import {chromePath} from './chrome.mjs';
+import {htmlLang, isEnglish, useLanguage} from './locale.mjs';
+import {DIST, WORK, otherArgs, readSite} from './paths.mjs';
 
-const ROOT = fileURLToPath(new URL('..', import.meta.url));
-const VERBOSE = process.argv.includes('--verbose');
-const SITE = JSON.parse(fs.readFileSync(path.join(ROOT, 'site.json'), 'utf8'));
-fs.mkdirSync(path.join(ROOT, 'dist/pdf'), {recursive: true});
+const VERBOSE = otherArgs.includes('--verbose');
+const SITE = readSite();
+try { useLanguage(SITE.lang); } catch (e) { console.error(e.message); process.exit(1); }
+// The footer is drawn outside the page: in another language it needs to know which, to choose the right characters
+const FOOTER_LANG = isEnglish() ? '' : ` lang="${htmlLang()}"`;
+fs.mkdirSync(path.join(DIST, 'pdf'), {recursive: true});
 
 const A4_CONTENT_PX = 678; // (210mm - 30mm margins) / 25.4 * 96 ≈ 680.3px (tiny 2px safety margin)
 const MIN_SCALE = 0.58;
@@ -24,7 +28,7 @@ const errs = [];
 page.on('pageerror', e => errs.push(String(e)));
 
 for (const c of SITE.courses) {
-  const src = path.join(ROOT, 'work/print', c.key + '.html');
+  const src = path.join(WORK, 'print', c.key + '.html');
   if (!fs.existsSync(src)) throw new Error(`missing print version of ${c.key}: run npm run build first`);
   await page.goto(pathToFileURL(src).href, {waitUntil: 'networkidle'});
   await page.emulateMedia({media: 'print'});
@@ -134,7 +138,7 @@ for (const c of SITE.courses) {
     };
   }, MIN_SCALE);
 
-  const out = path.join(ROOT, 'dist/pdf', c.pdf);
+  const out = path.join(DIST, 'pdf', c.pdf);
   await page.pdf({
     path: out,
     format: 'A4',
@@ -142,10 +146,10 @@ for (const c of SITE.courses) {
     displayHeaderFooter: true,
     margin: {top: '16mm', bottom: '18mm', left: '15mm', right: '15mm'},
     headerTemplate: '<span></span>',
-    footerTemplate: `<div style="font-size:7.5px;width:100%;padding:0 15mm;display:flex;justify-content:space-between;color:#59606e;font-family:Arial,sans-serif"><span>${c.name} · ${SITE.pdfFooter || SITE.title}</span><span><span class="pageNumber"></span> / <span class="totalPages"></span></span></div>`
+    footerTemplate: `<div${FOOTER_LANG} style="font-size:7.5px;width:100%;padding:0 15mm;display:flex;justify-content:space-between;color:#59606e;font-family:Arial,sans-serif"><span>${c.name} · ${SITE.pdfFooter || SITE.title}</span><span><span class="pageNumber"></span> / <span class="totalPages"></span></span></div>`
   });
 
-  const relOut = path.relative(ROOT, out).split(path.sep).join('/');
+  const relOut = path.relative(process.cwd(), out).split(path.sep).join('/');
   const fit = stats.remainingClipped ? `${stats.remainingClipped} equations still too wide` : 'all equations fit';
   console.log(`${relOut}: ${fs.statSync(out).size} bytes; ${fit}; recall answers shown ${stats.recallVisible}/${stats.recallTotal}`);
   if (VERBOSE) console.log('  ', JSON.stringify(stats));

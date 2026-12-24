@@ -1,20 +1,17 @@
 // QA: serve dist/ locally (or check a live base URL), load every page at 390 and 1280 px,
 // record console errors, KaTeX errors, horizontal overflow, broken internal links; optional screenshots.
 // Exits with code 1 if it finds any problem.
-// usage: node tools/qa.mjs [--base https://host/] [--shots page1,page2]
+// usage: node tools/qa.mjs [--base https://host/] [--shots page1,page2] [--site=FOLDER] [--out=FOLDER]
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
-import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright-core';
 import {chromePath} from './chrome.mjs';
+import {DIST, WORK, otherArgs as args} from './paths.mjs';
 
-const ROOT = fileURLToPath(new URL('..', import.meta.url));
-const DIST = path.join(ROOT, 'dist');
-if (!fs.existsSync(path.join(DIST, 'index.html'))) { console.error('dist/ has no site in it: run npm run build first'); process.exit(1); }
-const args = process.argv.slice(2);
+if (!fs.existsSync(path.join(DIST, 'index.html'))) { console.error(`${path.relative(process.cwd(), DIST)}/ has no site in it: run npm run build first`); process.exit(1); }
 const opt = k => { const i = args.indexOf(k); return i >= 0 ? (args[i + 1] && !args[i + 1].startsWith('--') ? args[i + 1] : true) : null; };
-const QA = path.join(ROOT, 'work/qa'); fs.mkdirSync(QA, {recursive: true});
+const QA = path.join(WORK, 'qa'); fs.mkdirSync(QA, {recursive: true});
 const types = {'.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.pdf': 'application/pdf', '.txt': 'text/plain', '.ico': 'image/x-icon', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.avif': 'image/avif'};
 
 let base = opt('--base'); let server;

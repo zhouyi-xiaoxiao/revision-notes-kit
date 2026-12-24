@@ -183,7 +183,7 @@ h2:hover .anchor,h3:hover .anchor,h2 .anchor:focus,h3 .anchor:focus{opacity:1}
 }
 .blk-theorem .mathblock[data-scroll="1"]::after{background:linear-gradient(to right, transparent, var(--tint))}
 .mathblock[data-scroll="1"]::before{
-  content:"scroll →"; display:block; text-align:right; font:600 .68rem/1.2 var(--sans);
+  content:var(--scroll-hint, "scroll →"); display:block; text-align:right; font:600 .68rem/1.2 var(--sans);
   letter-spacing:.04em; color:var(--faint); margin-bottom:.1rem; pointer-events:none;
   transition:opacity .18s ease;
 }
@@ -444,6 +444,20 @@ body.drawer-open .to-top,body.modal-open .to-top{display:none}
 
 .pending{font-family:var(--sans); font-size:.85rem; background:var(--sup-bg); color:var(--sup-ink); border-radius:8px; padding:.5rem .8rem; margin:.8rem 0}
 
+/* Chinese pages (site.json "lang": "zh-Hans"): the reader's own Chinese fonts, no font files are sent.
+   Quotation marks, dashes and dots are shared with Latin scripts: these two take them from a Chinese font, where a dash
+   and three dots are as wide as a character. */
+@font-face{font-family:"Chinese marks serif"; src:local("Songti SC"),local("STSongti-SC-Regular"),local("STSong"),local("Noto Serif CJK SC"),local("Source Han Serif SC"),local("SimSun"); unicode-range:U+2014,U+201C-201D,U+2026}
+@font-face{font-family:"Chinese marks sans"; src:local("PingFang SC"),local("PingFangSC-Regular"),local("Hiragino Sans GB"),local("HiraginoSansGB-W3"),local("Microsoft YaHei"),local("Noto Sans CJK SC"),local("Source Han Sans SC"); unicode-range:U+2014,U+201C-201D,U+2026}
+:root:lang(zh){
+  --serif:"Chinese marks serif", Charter, "Bitstream Charter", Cambria, Georgia, "Songti SC", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", "Microsoft YaHei", "SimSun", serif;
+  --sans:"Chinese marks sans", system-ui, -apple-system, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif;
+}
+:lang(zh) body{line-height:1.75; line-break:strict; text-autospace:normal}
+:lang(zh) .content em{font-style:normal; text-emphasis:filled dot; text-emphasis-position:under right}
+:lang(zh) .content em .katex{text-emphasis:none}
+:lang(zh) .pmeta dt{flex-basis:5rem}
+
 /* print (always light ink on white paper; recall answers printed!) */
 @page{size:A4; margin:16mm 15mm 18mm}
 @media print{
@@ -493,3 +507,4 @@ body.drawer-open .to-top,body.modal-open .to-top{display:none}
 .printdoc .ptoc{columns:1; font-size:11pt}
 .printdoc .print-page{break-before:page}
 .printdoc .print-page>h1{font-size:20pt}
+:lang(zh) body.printdoc{line-height:1.65}

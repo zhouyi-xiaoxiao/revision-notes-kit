@@ -17,6 +17,113 @@
     .replace(/[\u2010-\u2015\u2212\u2043]/g, '-')
     .toLowerCase();
 
+  // ---------- 0. Words ----------
+  // The English texts (the same as "script" and "tiers" in locales/en.json). A site in another language has its own
+  // in the page, in #site-words, together with the words to look for in the notes; nothing extra is loaded.
+  const TEXT = {
+    lightMode: 'Switch to light mode',
+    darkMode: 'Switch to dark mode',
+    examModeFirst: 'Turn off Exam mode to reveal hints, answers or solutions.',
+    hideHints: 'Hide all hints',
+    hideAnswers: 'Hide all answers',
+    hideSolutions: 'Hide all solutions',
+    hideRecall: 'Hide all recall answers',
+    noExercises: 'No exercises match this filter.',
+    showAll: 'Show all',
+    all: 'All',
+    todo: 'To do',
+    flagged: 'Flagged',
+    flag: 'Flag',
+    flagAdd: 'Flag for retry',
+    flagRemove: 'Remove retry flag',
+    done: 'Done',
+    doneCount: '{n}/{total} done',
+    flaggedCount: '⚑ {n} flagged',
+    goalsTicked: '{n}/{total} ticked',
+    listTicked: '{n}/{total} checked',
+    daysDone: '{n}/{total} days done',
+    markDay: 'Mark Day {day} done',
+    listSeparator: ', ',
+    shortMinutes: '{m}m',
+    shortHours: '{h}h',
+    shortHoursMinutes: '{h}h {m}m',
+    longMinutes: '{n} minutes',
+    longHours: {one: '{n} hour', other: '{n} hours'},
+    longHoursMinutes: '{hours} {minutes}',
+    setMarks: 'Set {set}: {n} marks',
+    timerNote: 'Timer · about {rate} minutes a mark gives {time}. Enter your own marks in each question header.',
+    timerNoteSets: 'Timer · {sets}; about {rate} minutes a mark gives {time}. Enter your own marks in each question header.',
+    start: 'Start',
+    pause: 'Pause',
+    resume: 'Resume',
+    reset: 'Reset',
+    timerPresets: 'Timer preset',
+    examMode: 'Exam mode (hide solutions)',
+    examModeOn: 'Exam mode active — hints, answers & solutions hidden.',
+    timeUp: 'Time is up! Switch off Exam mode to mark your script.',
+    selfMark: 'Self-mark for {id} out of {max}',
+    setScore: 'Set {set} score: {sum} / {max} ({pct}% · {n}/{total} marked)',
+    setTotal: 'Set {set} · {max} marks total',
+    scorecard: 'Set {set} self-marking scorecard',
+    scorecardFoot: '{n} of {total} questions marked (saved in this browser)',
+    clearSet: 'Clear Set {set} scores',
+    recall: 'Recall',
+    flashcards: 'Practise flashcards ({n})',
+    cardsTitle: 'Quick recall flashcards',
+    cardsFilter: 'Filter flashcards by week',
+    cardsAllWeeks: 'All weeks ({n})',
+    cardsShuffle: 'Shuffle',
+    cardsClose: 'Close flashcards',
+    cardsFlip: 'Flip flashcard',
+    cardsKeys: 'Shortcuts: Space to flip · G = Got it · A = Again · → next · Esc to close',
+    cardsTally: '{got} got it · {again} again',
+    cardsLeft: '{n} left of {total}',
+    cardsDone: 'Done ({n} cards)',
+    cardsComplete: 'Session complete',
+    cardsAllGood: 'You worked through all {n} recall cards without missing one.',
+    cardsSomeAgain: 'You worked through all {n} recall cards ({missed} marked “Again” along the way).',
+    cardsReview: 'Review missed',
+    cardsRestart: 'Restart shuffled',
+    close: 'Close',
+    answer: 'Answer',
+    cardsPrompt: 'Tap card or press Space to reveal answer',
+    cardsAgain: 'Again (re-queue)',
+    cardsGot: 'Got it ✓',
+    cardsReveal: 'Reveal answer',
+    cardsSkip: 'Skip →',
+    pageDone: '{n} of {total} done',
+    unitDone: '{n} / {total} done ({pct}%)',
+    courseDone: '{count} exercises done ({pct}%)',
+    exported: {one: 'Exported {n} saved item.', other: 'Exported {n} saved items.'},
+    exportedEmpty: 'Exported empty backup.',
+    exportFailed: 'Could not export progress.',
+    importTooLarge: 'Backup file too large.',
+    importInvalid: 'Invalid backup file.',
+    importTooMany: 'Backup file has too many keys.',
+    imported: {one: 'Imported {n} item — reloading…', other: 'Imported {n} items — reloading…'},
+    importUnreadable: 'Could not read JSON backup.',
+    noMatches: 'No matches. Try a shorter word, e.g. “kernel”, “coset”, or “LA10-E1”.',
+    searchFailed: 'Search index could not be loaded (check connection or try reloading).',
+    'tiers.warmup': 'Warm-up',
+    'tiers.standard': 'Standard',
+    'tiers.exam': 'Exam level',
+    'tiers.challenge': 'Challenge',
+    'tiers.selftest': 'Self-test'
+  };
+  let words = null;
+  try { words = JSON.parse(document.getElementById('site-words').textContent); } catch (e) { /* an English site */ }
+  const plural = new Intl.PluralRules(words ? words.lang : 'en');
+  const pick = (key, n) => {
+    const v = (words && words.text[key]) || TEXT[key];
+    return typeof v === 'string' ? v : v[plural.select(n)] || v.other;
+  };
+  const fill = (text, vars) => text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m));
+  const t = (key, vars = {}) => fill(pick(key, vars.n), vars);
+  // The same for innerHTML; what is put in for {name} must already be HTML
+  const tHtml = (key, vars = {}) => fill(escH(pick(key, vars.n)), vars);
+  const GOALS = new RegExp(words ? words.goals : 'should be able to', 'i');
+  const WEEK = new RegExp(words ? words.week : '^Week\\s+\\d+', 'i');
+
   // ---------- 1. Sticky header height -> --top-h ----------
   const topbar = document.getElementById('topbar');
   function syncTopH() {
@@ -43,8 +150,8 @@
     if (!themeBtn) return;
     const isDark = effectiveTheme() === 'dark';
     themeBtn.setAttribute('aria-pressed', String(isDark));
-    themeBtn.setAttribute('aria-label', isDark ? 'Switch to light mode' : 'Switch to dark mode');
-    themeBtn.title = isDark ? 'Switch to light mode' : 'Switch to dark mode';
+    themeBtn.setAttribute('aria-label', isDark ? t('lightMode') : t('darkMode'));
+    themeBtn.title = isDark ? t('lightMode') : t('darkMode');
   }
   if (themeBtn) {
     syncThemeBtn();
@@ -163,14 +270,18 @@
   document.querySelectorAll('[data-print]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); window.print(); }));
 
   // ---------- 6. Show/hide all hints, answers, solutions (single rAF batch) ----------
+  const showLabels = new Map();
   document.querySelectorAll('[data-toggle-all]').forEach(b => {
     const kind = b.dataset.toggleAll;
     const label = b.textContent;
+    showLabels.set(b, label);
+    const recall = b.parentElement.querySelector('#start-flashcards');
+    const hideLabel = t(recall ? 'hideRecall' : {hint: 'hideHints', answer: 'hideAnswers', solution: 'hideSolutions'}[kind]);
     b.setAttribute('aria-pressed', 'false');
     b.addEventListener('click', () => {
       if (document.body.classList.contains('exam-mode')) {
         const notice = document.querySelector('[data-exam-banner]');
-        if (notice) { notice.hidden = false; notice.textContent = 'Turn off Exam mode to reveal hints, answers or solutions.'; }
+        if (notice) { notice.hidden = false; notice.textContent = t('examModeFirst'); }
         return;
       }
       const ds = document.querySelectorAll('details.reveal.' + kind);
@@ -180,14 +291,13 @@
       bulkToggling = false;
       b.classList.toggle('on', open);
       b.setAttribute('aria-pressed', String(open));
-      b.textContent = open ? label.replace('Show', 'Hide') : label;
+      b.textContent = open ? hideLabel : label;
       if (open) scheduleFit(document);
     });
   });
 
   // ---------- 7. Exercise 3-state progress (validated) + filter chips ----------
   const pageEl = document.querySelector('[data-page]');
-  const TIER_LABELS = {warmup: 'Warm-up', standard: 'Standard', exam: 'Exam level', challenge: 'Challenge', selftest: 'Self-test'};
   let resetFilterFn = null;
 
   if (pageEl) {
@@ -222,7 +332,7 @@
         emptyMsg = document.createElement('p');
         emptyMsg.className = 'filter-empty';
         emptyMsg.hidden = true;
-        emptyMsg.innerHTML = 'No exercises match this filter. <button type="button">Show all</button>';
+        emptyMsg.innerHTML = `${tHtml('noExercises')} <button type="button">${tHtml('showAll')}</button>`;
         emptyMsg.querySelector('button').addEventListener('click', () => { if (resetFilterFn) resetFilterFn(); });
         const content = pageEl.querySelector('.content');
         const firstEx = exs[0];
@@ -244,8 +354,7 @@
           if (show) { visible++; visByTier[tier] = (visByTier[tier] || 0) + 1; }
         });
         tierHeads.forEach(h => {
-          const t = h.dataset.tierHead;
-          h.classList.toggle('is-hidden', !visByTier[t]);
+          h.classList.toggle('is-hidden', !visByTier[h.dataset.tierHead]);
         });
         if (activeStatus !== 'all' || activeTier !== 'all') {
           ensureEmptyMsg().hidden = visible > 0;
@@ -262,19 +371,19 @@
         if (!filterBar) return;
         const nTodo = exs.length - done.size;
         const statusBtns = [
-          ['all', 'All', exs.length],
-          ['todo', 'To do', nTodo],
-          ['flagged', 'Flagged', flagged.size]
+          ['all', tHtml('all'), exs.length],
+          ['todo', tHtml('todo'), nTodo],
+          ['flagged', tHtml('flagged'), flagged.size]
         ];
         const parts = statusBtns.map(([k, lbl, cnt]) =>
           `<button type="button" data-fs="${k}" class="${activeStatus === k ? 'on' : ''}" aria-pressed="${activeStatus === k}">${lbl} <span class="fc">${cnt}</span></button>`
         );
         if (presentTiers.length > 1) {
           parts.push('<span class="f-sep" aria-hidden="true"></span>');
-          presentTiers.forEach(t => {
-            const cnt = exs.filter(e => e.dataset.tier === t).length;
-            const on = activeTier === t;
-            parts.push(`<button type="button" data-ft="${t}" class="${on ? 'on' : ''}" aria-pressed="${on}">${TIER_LABELS[t]} <span class="fc">${cnt}</span></button>`);
+          presentTiers.forEach(tier => {
+            const cnt = exs.filter(e => e.dataset.tier === tier).length;
+            const on = activeTier === tier;
+            parts.push(`<button type="button" data-ft="${tier}" class="${on ? 'on' : ''}" aria-pressed="${on}">${tHtml('tiers.' + tier)} <span class="fc">${cnt}</span></button>`);
           });
         }
         filterBar.innerHTML = parts.join('');
@@ -296,8 +405,8 @@
       }
 
       const updProg = () => {
-        if (prog) prog.textContent = done.size ? `${done.size}/${exs.length} done` : '';
-        if (flagProg) flagProg.textContent = flagged.size ? `⚑ ${flagged.size} flagged` : '';
+        if (prog) prog.textContent = done.size ? t('doneCount', {n: done.size, total: exs.length}) : '';
+        if (flagProg) flagProg.textContent = flagged.size ? t('flaggedCount', {n: flagged.size}) : '';
         store.set(doneKey, [...done]);
         store.set(flagKey, [...flagged]);
         updateFilterChips();
@@ -316,8 +425,8 @@
         const syncFlag = () => {
           const on = flagged.has(id);
           flagBtn.setAttribute('aria-pressed', String(on));
-          flagBtn.innerHTML = on ? '<span aria-hidden="true">⚑</span> Flagged' : '<span aria-hidden="true">⚐</span> Flag';
-          flagBtn.title = on ? 'Remove retry flag' : 'Flag for retry';
+          flagBtn.innerHTML = `<span aria-hidden="true">${on ? '⚑' : '⚐'}</span> ${on ? tHtml('flagged') : tHtml('flag')}`;
+          flagBtn.title = on ? t('flagRemove') : t('flagAdd');
           ex.classList.toggle('is-flagged', on);
         };
         syncFlag();
@@ -333,7 +442,7 @@
         const cb = document.createElement('input');
         cb.type = 'checkbox';
         cb.checked = done.has(id);
-        lab.append(cb, document.createTextNode(' Done'));
+        lab.append(cb, document.createTextNode(' ' + t('done')));
         ex.classList.toggle('is-done', cb.checked);
         cb.addEventListener('change', () => {
           cb.checked ? done.add(id) : done.delete(id);
@@ -367,7 +476,7 @@
       const content = pageEl.querySelector('.content');
       if (content) {
         const ps = [...content.querySelectorAll('p')].slice(0, 8);
-        const introP = ps.find(p => /should be able to/i.test(p.textContent || ''));
+        const introP = ps.find(p => GOALS.test(p.textContent || ''));
         const goalUl = introP && introP.nextElementSibling && introP.nextElementSibling.tagName === 'UL' ? introP.nextElementSibling : null;
         if (goalUl) {
           const items = [...goalUl.querySelectorAll(':scope > li')];
@@ -376,7 +485,7 @@
           const pill = document.createElement('span');
           pill.className = 'goal-prog';
           const syncGoal = () => {
-            pill.textContent = checked.size ? `${checked.size}/${items.length} ticked` : '';
+            pill.textContent = checked.size ? t('goalsTicked', {n: checked.size, total: items.length}) : '';
             pill.hidden = !checked.size;
             store.set(gKey, [...checked]);
           };
@@ -417,7 +526,7 @@
       const checked = new Set((store.get(cKey) || []).filter(i => Number.isInteger(i) && i >= 0 && i < allLis.length));
       const cProg = pageEl.querySelector('[data-chk-progress]');
       const syncChk = () => {
-        if (cProg) cProg.textContent = checked.size ? `${checked.size}/${allLis.length} checked` : '';
+        if (cProg) cProg.textContent = checked.size ? t('listTicked', {n: checked.size, total: allLis.length}) : '';
         store.set(cKey, [...checked]);
       };
       const cbs = [];
@@ -459,7 +568,7 @@
         const checked = new Set((store.get(pKey) || []).filter(i => Number.isInteger(i) && i >= 0 && i < rows.length));
         const pProg = pageEl.querySelector('[data-plan-progress]');
         const syncPlan = () => {
-          if (pProg) pProg.textContent = checked.size ? `${checked.size}/${rows.length} days done` : '';
+          if (pProg) pProg.textContent = checked.size ? t('daysDone', {n: checked.size, total: rows.length}) : '';
           store.set(pKey, [...checked]);
         };
         const items = [];
@@ -474,7 +583,7 @@
           cb.type = 'checkbox';
           cb.className = 'plan-cb';
           cb.checked = checked.has(i);
-          cb.setAttribute('aria-label', `Mark Day ${dayTxt} done`);
+          cb.setAttribute('aria-label', t('markDay', {day: dayTxt}));
           wrap.append(cb, document.createTextNode(dayTxt));
           td.textContent = '';
           td.appendChild(wrap);
@@ -514,12 +623,16 @@
       });
       const round5 = min => Math.max(5, Math.ceil(min / 5) * 5);
       const baseMin = round5(Math.max(setMarks.A, setMarks.B, 1) * MIN_PER_MARK);
-      const fmtMin = min => min >= 60 ? `${Math.floor(min / 60)}h${min % 60 ? ` ${min % 60}m` : ''}` : `${min}m`;
-      const fmtLong = min => [Math.floor(min / 60) && `${Math.floor(min / 60)} hour${min >= 120 ? 's' : ''}`, min % 60 && `${min % 60} minutes`].filter(Boolean).join(' ');
+      const fmtMin = min => t(min < 60 ? 'shortMinutes' : min % 60 ? 'shortHoursMinutes' : 'shortHours', {h: Math.floor(min / 60), m: min % 60, n: Math.floor(min / 60)});
+      const fmtLong = min => {
+        const hours = min >= 60 ? t('longHours', {n: Math.floor(min / 60)}) : '';
+        const minutes = min % 60 ? t('longMinutes', {n: min % 60}) : '';
+        return hours && minutes ? t('longHoursMinutes', {hours, minutes}) : hours || minutes;
+      };
       const PRESETS = [...new Set([round5(baseMin * 2 / 3), baseMin, round5(baseMin * 4 / 3)])]
         .map(min => ({label: fmtMin(min), sec: min * 60}));
       const defaultSec = baseMin * 60;
-      const setsText = ['A', 'B'].filter(k => setMarks[k]).map(k => `Set ${k}: ${setMarks[k]} marks`).join(', ');
+      const setsText = ['A', 'B'].filter(k => setMarks[k]).map(k => t('setMarks', {set: k, n: setMarks[k]})).join(t('listSeparator'));
       let st = store.get(tKey) || {preset: defaultSec, rem: defaultSec, running: false, endAt: null};
       if (!Number.isFinite(st.preset) || st.preset <= 0) st.preset = defaultSec;
       if (!Number.isFinite(st.rem) || st.rem < 0) st.rem = st.preset;
@@ -535,16 +648,16 @@
         <div class="exam-bar-top">
           <span class="exam-clock" data-clock aria-live="off">${fmtClock(st.rem)}</span>
           <div class="exam-ctrls">
-            <button type="button" class="primary" data-t-start>Start</button>
-            <button type="button" data-t-reset>Reset</button>
+            <button type="button" class="primary" data-t-start>${tHtml('start')}</button>
+            <button type="button" data-t-reset>${tHtml('reset')}</button>
           </div>
-          <div class="exam-presets" role="group" aria-label="Timer preset">
-            ${PRESETS.map(p => `<button type="button" class="preset${st.preset === p.sec ? ' on' : ''}" data-preset="${p.sec}">${p.label}</button>`).join('')}
+          <div class="exam-presets" role="group" aria-label="${tHtml('timerPresets')}">
+            ${PRESETS.map(p => `<button type="button" class="preset${st.preset === p.sec ? ' on' : ''}" data-preset="${p.sec}">${escH(p.label)}</button>`).join('')}
           </div>
-          <label class="exam-mode-lbl"><input type="checkbox" data-exam-mode ${examMode ? 'checked' : ''}> Exam mode (hide solutions)</label>
+          <label class="exam-mode-lbl"><input type="checkbox" data-exam-mode ${examMode ? 'checked' : ''}> ${tHtml('examMode')}</label>
         </div>
         <div class="exam-bar-sub">
-          <span>Timer · ${setsText ? setsText + '; ' : ''}about ${MIN_PER_MARK} minutes a mark gives ${fmtLong(baseMin)}. Enter your own marks in each question header.</span>
+          <span>${escH(t(setsText ? 'timerNoteSets' : 'timerNote', {sets: setsText, rate: MIN_PER_MARK, time: fmtLong(baseMin)}))}</span>
           <span class="exam-banner" data-exam-banner hidden></span>
         </div>`;
 
@@ -561,12 +674,12 @@
         const rem = getRem();
         clockEl.textContent = fmtClock(rem);
         clockEl.classList.toggle('is-done', rem <= 0);
-        startBtn.textContent = st.running ? 'Pause' : (rem < st.preset && rem > 0 ? 'Resume' : 'Start');
+        startBtn.textContent = st.running ? t('pause') : (rem < st.preset && rem > 0 ? t('resume') : t('start'));
         if (st.running && rem <= 0) {
           st.running = false; st.rem = 0; st.endAt = null;
           clearInterval(tickId); tickId = 0;
           saveTimer();
-          bannerEl.textContent = 'Time is up! Switch off Exam mode to mark your script.';
+          bannerEl.textContent = t('timeUp');
           bannerEl.hidden = false;
         }
       };
@@ -611,9 +724,9 @@
           document.querySelectorAll('[data-toggle-all]').forEach(b => {
             b.classList.remove('on');
             b.setAttribute('aria-pressed', 'false');
-            b.textContent = b.textContent.replace('Hide', 'Show');
+            b.textContent = showLabels.get(b);
           });
-          bannerEl.textContent = 'Exam mode active — hints, answers & solutions hidden.';
+          bannerEl.textContent = t('examModeOn');
           bannerEl.hidden = false;
         } else if (getRem() > 0) {
           bannerEl.hidden = true;
@@ -643,7 +756,7 @@
         inp.max = String(maxM);
         inp.step = '0.5';
         inp.placeholder = '–';
-        inp.setAttribute('aria-label', `Self-mark for ${exid} out of ${maxM}`);
+        inp.setAttribute('aria-label', t('selfMark', {id: exid, max: maxM}));
         if (scores[exid] !== undefined && scores[exid] !== null && scores[exid] !== '') inp.value = String(scores[exid]);
         wrap.append(inp, document.createTextNode(`/${maxM}`));
         if (actions) actions.prepend(wrap);
@@ -660,12 +773,12 @@
         const fmt = n => Number.isInteger(n) ? String(n) : n.toFixed(1);
         const pct = maxTot ? Math.round((sum / maxTot) * 100) : 0;
         if (pillEl) {
-          pillEl.textContent = entered ? `Set ${setName} score: ${fmt(sum)} / ${maxTot} (${pct}% · ${entered}/${items.length} marked)` : `Set ${setName} · ${maxTot} marks total`;
+          pillEl.textContent = entered ? t('setScore', {set: setName, sum: fmt(sum), max: maxTot, pct, n: entered, total: items.length}) : t('setTotal', {set: setName, max: maxTot});
         }
         if (cardEl) {
           cardEl.innerHTML = `
             <div class="scorecard-head">
-              <span class="scorecard-title">Set ${setName} self-marking scorecard</span>
+              <span class="scorecard-title">${tHtml('scorecard', {set: setName})}</span>
               <span class="scorecard-total">${entered ? `${fmt(sum)} / ${maxTot} (${pct}%)` : `— / ${maxTot}`}</span>
             </div>
             <div class="scorecard-grid">
@@ -676,8 +789,8 @@
               }).join('')}
             </div>
             <div class="scorecard-foot">
-              <span>${entered} of ${items.length} questions marked (saved in this browser)</span>
-              ${entered ? `<button type="button" data-clear-set="${setName}">Clear Set ${setName} scores</button>` : ''}
+              <span>${tHtml('scorecardFoot', {n: entered, total: items.length})}</span>
+              ${entered ? `<button type="button" data-clear-set="${setName}">${tHtml('clearSet', {set: setName})}</button>` : ''}
             </div>`;
           const clr = cardEl.querySelector('[data-clear-set]');
           if (clr) clr.addEventListener('click', () => {
@@ -691,7 +804,7 @@
       ['A', 'B'].forEach(setName => {
         const items = sets[setName];
         if (!items.length) return;
-        const h2 = document.getElementById('set-' + setName.toLowerCase());
+        const h2 = document.getElementById('set-' + setName.toLowerCase()) || pageEl.querySelector(`[data-set-head="${setName}"]`);
         let pillEl = null;
         if (h2) {
           pillEl = document.createElement('div');
@@ -732,8 +845,8 @@
       pageEl.querySelectorAll('.blk-recall').forEach(blk => {
         let prev = blk.previousElementSibling;
         while (prev && prev.tagName !== 'H2') prev = prev.previousElementSibling;
-        const wkTitle = prev ? (prev.querySelector('.h-topic-txt')?.textContent || prev.textContent || '').replace(/^#\s*/, '').trim() : 'Recall';
-        const wkShort = (wkTitle.match(/^Week\s+\d+/i) || [wkTitle])[0];
+        const wkTitle = prev ? (prev.querySelector('.h-topic-txt')?.textContent || prev.textContent || '').replace(/^#\s*/, '').trim() : t('recall');
+        const wkShort = (wkTitle.match(WEEK) || [wkTitle])[0];
         if (!weeks.includes(wkShort)) weeks.push(wkShort);
         const qs = [...blk.querySelectorAll('.bbody > ol > li')];
         const as = [...blk.querySelectorAll('.reveal.answer .reveal-body > ol > li')];
@@ -746,26 +859,26 @@
       if (!cards.length) {
         fcBtn.hidden = true;
       } else {
-        fcBtn.textContent = `Practise flashcards (${cards.length})`;
+        fcBtn.textContent = t('flashcards', {n: cards.length});
         const overlay = document.createElement('div');
         overlay.className = 'fc-overlay';
         overlay.hidden = true;
         overlay.innerHTML = `
           <div class="fc-dialog" role="dialog" aria-modal="true" aria-labelledby="fc-heading">
             <div class="fc-top">
-              <span class="fc-title" id="fc-heading">Quick recall flashcards</span>
-              <select data-fc-week aria-label="Filter flashcards by week">
-                <option value="all">All weeks (${cards.length})</option>
+              <span class="fc-title" id="fc-heading">${tHtml('cardsTitle')}</span>
+              <select data-fc-week aria-label="${tHtml('cardsFilter')}">
+                <option value="all">${tHtml('cardsAllWeeks', {n: cards.length})}</option>
                 ${weeks.map(w => `<option value="${escH(w)}">${escH(w)} (${cards.filter(c => c.wk === w).length})</option>`).join('')}
               </select>
-              <button type="button" data-fc-shuffle>Shuffle</button>
-              <button type="button" class="fc-close" data-fc-close aria-label="Close flashcards">✕</button>
+              <button type="button" data-fc-shuffle>${tHtml('cardsShuffle')}</button>
+              <button type="button" class="fc-close" data-fc-close aria-label="${tHtml('cardsClose')}">✕</button>
             </div>
             <div class="fc-meta"><span data-fc-pos></span><span data-fc-tally></span></div>
             <div class="fc-bar"><span data-fc-bar></span></div>
-            <div class="fc-card" data-fc-card tabindex="0" role="button" aria-label="Flip flashcard"></div>
+            <div class="fc-card" data-fc-card tabindex="0" role="button" aria-label="${tHtml('cardsFlip')}"></div>
             <div class="fc-actions" data-fc-actions></div>
-            <div class="fc-keys">Shortcuts: Space to flip · G = Got it · A = Again · → next · Esc to close</div>
+            <div class="fc-keys">${tHtml('cardsKeys')}</div>
           </div>`;
         document.body.appendChild(overlay);
 
@@ -800,22 +913,22 @@
         const renderCard = () => {
           const pct = totalStart ? Math.min(100, Math.round((gotCount / totalStart) * 100)) : 0;
           barEl.style.width = pct + '%';
-          tallyEl.textContent = `${gotCount} got it · ${againCount} again`;
+          tallyEl.textContent = t('cardsTally', {got: gotCount, again: againCount});
           if (!deck.length) {
-            posEl.textContent = `Done (${totalStart} cards)`;
-            cardEl.innerHTML = `<div class="fc-wk">Session complete</div><p class="fc-q">You worked through all ${totalStart} recall cards${missed.length ? ` (${missed.length} marked “Again” along the way)` : ' without missing one'}.</p>`;
-            actEl.innerHTML = `${missed.length ? '<button type="button" class="fc-again" data-fc-review>Review missed</button>' : ''}<button type="button" class="fc-flip" data-fc-restart>Restart shuffled</button><button type="button" data-fc-done>Close</button>`;
+            posEl.textContent = t('cardsDone', {n: totalStart});
+            cardEl.innerHTML = `<div class="fc-wk">${tHtml('cardsComplete')}</div><p class="fc-q">${tHtml(missed.length ? 'cardsSomeAgain' : 'cardsAllGood', {n: totalStart, missed: missed.length})}</p>`;
+            actEl.innerHTML = `${missed.length ? `<button type="button" class="fc-again" data-fc-review>${tHtml('cardsReview')}</button>` : ''}<button type="button" class="fc-flip" data-fc-restart>${tHtml('cardsRestart')}</button><button type="button" data-fc-done>${tHtml('close')}</button>`;
             return;
           }
           const cur = deck[0];
-          posEl.textContent = `${deck.length} left of ${totalStart}`;
+          posEl.textContent = t('cardsLeft', {n: deck.length, total: totalStart});
           cardEl.innerHTML = `
             <div class="fc-wk">${escH(cur.wkTitle)}</div>
             <div class="fc-q">${cur.q}</div>
-            ${flipped ? `<div class="fc-a"><div class="fc-a-lbl">Answer</div>${cur.a}</div>` : '<div class="fc-prompt">Tap card or press Space to reveal answer</div>'}`;
+            ${flipped ? `<div class="fc-a"><div class="fc-a-lbl">${tHtml('answer')}</div>${cur.a}</div>` : `<div class="fc-prompt">${tHtml('cardsPrompt')}</div>`}`;
           actEl.innerHTML = flipped
-            ? `<button type="button" class="fc-again" data-fc-again>Again (re-queue)</button><button type="button" class="fc-got" data-fc-got>Got it ✓</button>`
-            : `<button type="button" class="fc-flip" data-fc-flip>Reveal answer</button><button type="button" data-fc-skip>Skip →</button>`;
+            ? `<button type="button" class="fc-again" data-fc-again>${tHtml('cardsAgain')}</button><button type="button" class="fc-got" data-fc-got>${tHtml('cardsGot')}</button>`
+            : `<button type="button" class="fc-flip" data-fc-flip>${tHtml('cardsReveal')}</button><button type="button" data-fc-skip>${tHtml('cardsSkip')}</button>`;
         };
         const markGot = () => { if (!deck.length) return; deck.shift(); gotCount++; flipped = false; renderCard(); };
         const markAgain = () => {
@@ -878,8 +991,8 @@
     const f = (Array.isArray(rawF) ? (valid ? rawF.filter(id => valid.has(id)) : rawF) : []).length;
     if (d || f) {
       const parts = [];
-      parts.push(`${d} of ${total} done`);
-      if (f) parts.push(`⚑ ${f} flagged`);
+      parts.push(t('pageDone', {n: d, total}));
+      if (f) parts.push(t('flaggedCount', {n: f}));
       el.textContent = parts.join(' · ');
     }
     const bar = el.parentElement && el.parentElement.querySelector('.card-bar > span');
@@ -909,10 +1022,10 @@
         const pct = Math.min(100, Math.round((doneCount / total) * 100));
         if (el.classList.contains('unit-prog')) {
           if (doneCount || flagCount) {
-            el.innerHTML = `<span>${doneCount} / ${total} done (${pct}%)${flagCount ? ` · ⚑ ${flagCount} flagged` : ''}</span><span class="unit-prog-bar"><span style="width:${pct}%"></span></span>`;
+            el.innerHTML = `<span>${tHtml('unitDone', {n: doneCount, total, pct})}${flagCount ? ` · ${tHtml('flaggedCount', {n: flagCount})}` : ''}</span><span class="unit-prog-bar"><span style="width:${pct}%"></span></span>`;
           }
         } else {
-          el.innerHTML = `<div class="course-prog-row"><span><strong>${doneCount} / ${total}</strong> exercises done (${pct}%)${flagCount ? ` · ⚑ ${flagCount} flagged` : ''}</span></div><div class="course-prog-bar"><span style="width:${pct}%"></span></div>`;
+          el.innerHTML = `<div class="course-prog-row"><span>${tHtml('courseDone', {count: `<strong>${doneCount} / ${total}</strong>`, pct})}${flagCount ? ` · ${tHtml('flaggedCount', {n: flagCount})}` : ''}</span></div><div class="course-prog-bar"><span style="width:${pct}%"></span></div>`;
         }
       });
     }
@@ -947,9 +1060,9 @@
         a.click();
         a.remove();
         setTimeout(() => URL.revokeObjectURL(a.href), 1500);
-        sayStatus(n ? `Exported ${n} saved item${n === 1 ? '' : 's'}.` : 'Exported empty backup.');
+        sayStatus(n ? t('exported', {n}) : t('exportedEmpty'));
       } catch (e) {
-        sayStatus('Could not export progress.');
+        sayStatus(t('exportFailed'));
       }
     });
   }
@@ -958,21 +1071,21 @@
     impFile.addEventListener('change', () => {
       const f = impFile.files && impFile.files[0];
       if (!f) return;
-      if (f.size > 1024 * 1024) { sayStatus('Backup file too large.'); return; }
+      if (f.size > 1024 * 1024) { sayStatus(t('importTooLarge')); return; }
       const reader = new FileReader();
       reader.onload = () => {
         try {
           const data = JSON.parse(String(reader.result || ''));
           if (!data || typeof data !== 'object' || typeof data.keys !== 'object' || Array.isArray(data.keys)) {
-            sayStatus('Invalid backup file.'); return;
+            sayStatus(t('importInvalid')); return;
           }
           const entries = Object.entries(data.keys).filter(([k, v]) => typeof k === 'string' && k.startsWith(PREFIX) && typeof v === 'string');
-          if (entries.length > 300) { sayStatus('Backup file has too many keys.'); return; }
+          if (entries.length > 300) { sayStatus(t('importTooMany')); return; }
           entries.forEach(([k, v]) => localStorage.setItem(k, v));
-          sayStatus(`Imported ${entries.length} item${entries.length === 1 ? '' : 's'} — reloading…`);
+          sayStatus(t('imported', {n: entries.length}));
           setTimeout(() => location.reload(), 600);
         } catch (e) {
-          sayStatus('Could not read JSON backup.');
+          sayStatus(t('importUnreadable'));
         }
       };
       reader.readAsText(f);
@@ -1090,45 +1203,67 @@
       q.removeAttribute('aria-activedescendant');
     }
   }
+  // Chinese and Japanese have no spaces between words. On a site in another language than English, one such character
+  // is enough to search; a query is also cut where the script changes ("第2周" finds "第 2 周"); and a longer word is
+  // found by its pairs of characters if at least half of them occur ("极限定义" finds "极限的定义").
+  const HAN = '\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}';
+  const hasHan = new RegExp(`[${HAN}]`, 'u');
+  const scriptChange = new RegExp(`(?<=[${HAN}])(?=[^\\s${HAN}])|(?<=[^\\s${HAN}])(?=[${HAN}])`, 'gu');
+  const splitTerms = v => (words ? v.replace(scriptChange, ' ') : v).split(/\s+/).filter(Boolean);
+  // Where a term is found in a text: {parts, of}, or null if it is not there. The parts are what gets highlighted.
+  const findTerm = (text, term) => {
+    if (text.includes(term)) return {parts: [term], of: 1};
+    if (!words || term.length < 3 || !hasHan.test(term)) return null;
+    const pairs = Array.from({length: term.length - 1}, (_, i) => term.slice(i, i + 2));
+    const parts = pairs.filter(p => text.includes(p));
+    return parts.length * 2 >= pairs.length ? {parts, of: pairs.length} : null;
+  };
   let seq = 0;
+  let composing = false; // typing with an input method: the letters typed so far are not the word yet
   function run() {
     const v = normSearch(q.value).trim();
-    if (v.length < 2) { setOpen(false); return; }
+    if (v.length < (words && hasHan.test(v) ? 1 : 2)) { setOpen(false); return; }
     const mySeq = ++seq;
     load().then(ix => {
       if (mySeq !== seq) return;
-      const terms = v.split(/\s+/).filter(Boolean);
+      const terms = splitTerms(v);
       const compact = v.replace(/\s+/g, '');
       const hits = [];
       for (const e of ix) {
-        if (!terms.every(t => e.nl.includes(t))) continue;
+        const places = terms.map(term => findTerm(e.nl, term));
+        if (places.includes(null)) continue;
         let s = 0;
         if (e.idl && e.idl === compact) s += 120;
         else if (e.idl && e.idl.startsWith(compact)) s += 60;
         if (e.tl.includes(v)) s += 18;
-        for (const t of terms) {
-          if (e.tl.includes(t)) s += 6;
-          s += Math.min(5, e.nl.split(t).length - 1);
+        for (const {parts, of} of places) for (const part of parts) {
+          if (e.tl.includes(part)) s += 6 / of;
+          s += Math.min(5, e.nl.split(part).length - 1) / of;
         }
         if (!e.id && e.k) s += 2; // slight boost to named definitions/theorems for concept queries
-        hits.push([s, e]);
+        if (places.some(p => p.of > 1)) s -= 1000; // only pieces of a word: after everything that has the whole word
+        hits.push([s, e, places.flatMap(p => p.parts)]);
       }
       hits.sort((a, b) => b[0] - a[0]);
       const top = hits.slice(0, 14);
+      if (!top.length && words && composing) { setOpen(false); return; }
       box.innerHTML = top.length
-        ? top.map(([, e], i) => `<a id="sr-${i}" role="option" aria-selected="false" href="${root}${escH(e.u)}"><span class="r-where"><span>${escH(names[e.c] || '')} · ${escH(e.p)}</span>${e.k ? `<span class="r-kind">${escH(e.k)}</span>` : ''}</span><span class="r-t">${highlightPlain(e.t, terms)}</span><span class="r-x">${snippet(e.x, terms)}</span></a>`).join('')
-        : '<div class="none" role="status">No matches. Try a shorter word, e.g. “kernel”, “coset”, or “LA10-E1”.</div>';
+        ? top.map(([, e, parts], i) => `<a id="sr-${i}" role="option" aria-selected="false" href="${root}${escH(e.u)}"><span class="r-where"><span>${escH(names[e.c] || '')} · ${escH(e.p)}</span>${e.k ? `<span class="r-kind">${escH(e.k)}</span>` : ''}</span><span class="r-t">${highlightPlain(e.t, parts)}</span><span class="r-x">${snippet(e.x, parts)}</span></a>`).join('')
+        : `<div class="none" role="status">${tHtml('noMatches')}</div>`;
       sel = -1;
       setOpen(true);
     }).catch(() => {
       if (mySeq !== seq) return;
-      box.innerHTML = '<div class="none" role="status">Search index could not be loaded (check connection or try reloading).</div>';
+      box.innerHTML = `<div class="none" role="status">${tHtml('searchFailed')}</div>`;
       setOpen(true);
     });
   }
   q.addEventListener('input', run);
-  q.addEventListener('focus', () => { load().catch(() => {}); if (q.value.trim().length > 1) run(); });
+  q.addEventListener('focus', () => { load().catch(() => {}); if (q.value.trim().length > (words ? 0 : 1)) run(); });
+  q.addEventListener('compositionstart', () => { composing = true; });
+  q.addEventListener('compositionend', () => { composing = false; if (words) run(); });
   q.addEventListener('keydown', e => {
+    if (words && (e.isComposing || e.keyCode === 229)) return; // Enter and the arrows choose a word in the input method
     const as = [...box.querySelectorAll('a[role="option"]')];
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       if (!as.length) return;
