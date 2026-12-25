@@ -1,0 +1,19 @@
+{
+  "lang": "zh-Hans",
+  "title": "复习笔记示例",
+  "tagline": "用这套工具做的一个中文小例子：一页专题，讲清概念、例题和分级习题；一页综合练习，带计时器和自评成绩单。",
+  "disclaimer": "这些页面只用来演示工具的效果，不是任何一门真实课程的资料。要用到其中的内容时，请和自己的讲义核对。",
+  "eyebrow": "示例网站",
+  "shortTitle": "示例笔记",
+  "brandMark": "笔记",
+  "brandText": "复习笔记",
+  "footerMeta": "示例笔记",
+  "pdfFooter": "复习笔记示例",
+  "coverLede": "核心概念、例题、常见错误，以及附完整解答的分级习题。",
+  "storagePrefix": "example-notes-zh",
+  "courses": [
+    {"key": "calculus", "name": "微积分入门", "navName": "微积分", "unit": "示例课程",
+     "lede": "从极限出发认识导数：一页专题，加一页综合练习。",
+     "theme": "teal", "pdf": "calculus-zh.pdf", "extras": ["mock"]}
+  ]
+}

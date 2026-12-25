@@ -4,6 +4,7 @@
 ## Entry points
 - `site.json` configures titles, courses, and output URLs.
 - `content/` contains Markdown source pages.
+- `locales/` contains the interface texts (`en.json`, `zh-Hans.json`); `"lang"` in `site.json` chooses one. `examples/zh/` is a Chinese example.
 - `tools/build.mjs` generates `dist/`; `tools/pdf.mjs` creates print outputs.
 - `tools/qa.mjs`, `tools/overflow.mjs`, and `tools/latex_lint.py` provide checks.
 

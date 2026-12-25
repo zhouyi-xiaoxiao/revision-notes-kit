@@ -5,6 +5,8 @@ import * as yaml from 'js-yaml';
 import MarkdownIt from 'markdown-it';
 import katex from 'katex';
 import markdownMath, {linesBefore, scan} from './markdown-math.mjs';
+import markdownHan, {joinHan, tidyHan} from './markdown-han.mjs';
+import {allForms, esc, formsSource, found, isEnglish, ownForms, ownFormsSource, t, tHtml} from './locale.mjs';
 
 export const MACROS = {
   '\\R': '\\mathbb{R}', '\\Z': '\\mathbb{Z}', '\\Q': '\\mathbb{Q}', '\\C': '\\mathbb{C}', '\\N': '\\mathbb{N}',
@@ -16,6 +18,7 @@ export const MACROS = {
 const md = new MarkdownIt({html: false, linkify: false, typographer: true});
 md.disable('replacements'); // keeps (c) as (c), not ©
 md.use(markdownMath);
+md.use(markdownHan);
 
 export const mathErrors = [];
 // Formulas that look like two prices, such as "$5 and $10": {at, tex}
@@ -24,11 +27,11 @@ export const mathHints = [];
 function renderMath(tex, display, where, at) {
   try {
     const html = katex.renderToString(tex, {displayMode: display, throwOnError: true, macros: {...MACROS}, strict: 'ignore', trust: false, output: 'html'});
-    return display ? html.replace('class="katex-display"', 'class="katex-display" tabindex="0" role="region" aria-label="Mathematical display"') : html;
+    return display ? html.replace('class="katex-display"', 'class="katex-display" tabindex="0" role="region" aria-label="' + tHtml('page.mathsLabel') + '"') : html;
   } catch (e) {
     mathErrors.push({where, at, tex: tex.slice(0, 120), err: String(e.message).slice(0, 160)});
     const html = katex.renderToString(tex, {displayMode: display, throwOnError: false, macros: {...MACROS}, strict: 'ignore', output: 'html'});
-    return display ? html.replace('class="katex-display"', 'class="katex-display" tabindex="0" role="region" aria-label="Mathematical display"') : html;
+    return display ? html.replace('class="katex-display"', 'class="katex-display" tabindex="0" role="region" aria-label="' + tHtml('page.mathsLabel') + '"') : html;
   }
 }
 
@@ -201,20 +204,23 @@ export function plainText(src) {
   // (a code span can contain the mark of a code block, so what comes back is looked at again)
   const restore = t => t.replace(/\uE000(\d+)\uE001/g, (_, i) => restore(kept[+i]));
   s = restore(s).replace(/[\uE000\uE001]/g, '');
-  return s.replace(/\s+/g, ' ').replace(/\s+([,.;:)\]])/g, '$1').trim();
+  if (!isEnglish()) s = joinHan(s);
+  s = s.replace(/\s+/g, ' ').replace(/\s+([,.;:)\]])/g, '$1').trim();
+  return isEnglish() ? s : tidyHan(s);
 }
 
+// The marks of a question: the total if it is given ("[Total: 10 marks]"), or the sum of all "[3 marks]"
 export function extractMarks(body) {
   const s = String(body || '');
-  const tot = s.match(/\[Total:\s*(\d+)\s*marks?\]/i);
-  if (tot) return parseInt(tot[1], 10);
+  const tot = s.match(new RegExp(formsSource('totalMarks'), 'i'));
+  if (tot) return parseInt(found(tot), 10);
   let sum = 0;
-  for (const m of s.matchAll(/\[(\d+)\s*marks?\]/gi)) sum += parseInt(m[1], 10);
+  for (const m of s.matchAll(new RegExp(formsSource('marks'), 'gi'))) sum += parseInt(found(m), 10);
   return sum;
 }
 
-const TIERS = {warmup: 'Warm-up', standard: 'Standard', exam: 'Exam level', challenge: 'Challenge', selftest: 'Self-test'};
-export {TIERS};
+export const TIERS = ['warmup', 'standard', 'exam', 'challenge', 'selftest'];
+const BLOCKS = ['definition', 'theorem', 'intuition', 'note', 'example', 'mistake', 'warning', 'recall', 'checklist', 'aside'];
 
 // Parse file into front matter + a list of nodes: {kind:'md', text, line} | {kind:'block', type, arg, line, parts:{body, hint, solution, answer,...}, lines}
 // (line and lines give the line of the file on which the text, the block and each of its parts start)
@@ -254,8 +260,12 @@ export function parseFile(path) {
   return {fm, nodes, shown: shown.split(nodePath.sep).join('/')};
 }
 
-function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 export {esc};
+
+// Headings that are recognised by their words: "### Warm-up" gives the tier, and "## A 卷" (another language's
+// "## Set A", which is found by its anchor) the set of a practice paper
+const tierOf = title => TIERS.find(k => k !== 'selftest' && allForms(k).some(f => f.toLowerCase() === title.toLowerCase()));
+const setOf = title => { const m = ownForms('set').length && title.match(new RegExp(`^(?:${ownFormsSource('set')})$`)); return m ? found(m) : null; };
 
 const INDEXED_BLOCK_TYPES = new Set(['definition', 'theorem', 'example', 'mistake', 'warning', 'checklist']);
 
@@ -301,8 +311,9 @@ export function renderNodes(fm, nodes, where, ctx = {}) {
           const level = h[1].length; const title = h[2].trim();
           const id = anchor(title);
           if (level === 2) { toc.push({id, title}); sections.push(cur); cur = {title, id, text: []}; }
-          const tier = level === 3 ? ({'warm-up': 'warmup', 'standard': 'standard', 'exam level': 'exam', 'challenge': 'challenge'})[title.toLowerCase()] : null;
-          out.push(`<h${level} id="${id}"${tier ? ` class="tierhead tier-${tier}" data-tier-head="${tier}"` : ''}><a class="anchor" href="#${id}" aria-label="Link to section: ${esc(title)}">#</a>${mdToHtml(title, where, true, here)}</h${level}>`);
+          const tier = level === 3 ? tierOf(title) : null;
+          const set = level === 2 ? setOf(title) : null;
+          out.push(`<h${level} id="${id}"${tier ? ` class="tierhead tier-${tier}" data-tier-head="${tier}"` : ''}${set ? ` data-set-head="${set}"` : ''}><a class="anchor" href="#${id}" aria-label="${tHtml('page.headingLink', {title: esc(title)})}">#</a>${mdToHtml(title, where, true, here)}</h${level}>`);
         } else if (seg.trim()) { out.push(mdToHtml(seg, where, false, here)); cur.text.push(plainText(seg)); }
       }
     } else {
@@ -313,20 +324,20 @@ export function renderNodes(fm, nodes, where, ctx = {}) {
         const am = arg.match(/^(\w+)\s+([A-Z]{2}[0-9]{2}-[A-Z][0-9]+|[A-Z0-9-]+)\s*(.*)$/);
         if (!am) throw new Error(`bad exercise header "${arg}" in ${where}`);
         const [, tier, id, title] = am;
-        if (!TIERS[tier]) throw new Error(`bad tier ${tier} in ${where}`);
+        if (!TIERS.includes(tier)) throw new Error(`bad tier ${tier} in ${where}`);
         const eid = uniq('ex-' + id.toLowerCase());
         const marks = extractMarks(P.body);
         const bodyPlain = plainText(P.body);
         exercises.push({id, tier, anchor: eid, title: title ? plainText(title) : '', text: bodyPlain, marks});
         const parts = [];
         // Reveal order: Hint -> Answer only -> Full solution
-        if (P.hint) { hasHint = true; parts.push(`<details class="reveal hint"><summary>Hint</summary><div class="reveal-body">${part('hint', where + ' ' + id)}</div></details>`); }
-        if (P.answer) { hasAnswer = true; parts.push(`<details class="reveal answer"><summary>Answer only</summary><div class="reveal-body">${part('answer', where + ' ' + id)}</div></details>`); }
-        if (P.solution) { hasSolution = true; parts.push(`<details class="reveal solution"><summary>Full solution</summary><div class="reveal-body">${part('solution', where + ' ' + id)}</div></details>`); }
+        if (P.hint) { hasHint = true; parts.push(`<details class="reveal hint"><summary>${tHtml('page.hint')}</summary><div class="reveal-body">${part('hint', where + ' ' + id)}</div></details>`); }
+        if (P.answer) { hasAnswer = true; parts.push(`<details class="reveal answer"><summary>${tHtml('page.answerOnly')}</summary><div class="reveal-body">${part('answer', where + ' ' + id)}</div></details>`); }
+        if (P.solution) { hasSolution = true; parts.push(`<details class="reveal solution"><summary>${tHtml('page.fullSolution')}</summary><div class="reveal-body">${part('solution', where + ' ' + id)}</div></details>`); }
         const markAttr = marks ? ` data-marks="${marks}"` : '';
-        out.push(`<section class="exercise tier-${tier}" id="${eid}" data-exid="${esc(id)}" data-tier="${tier}"${markAttr}><header><span class="tier">${TIERS[tier]}</span><span class="exid">${esc(id)}</span>${title ? `<span class="extitle">${heading(title)}</span>` : ''}</header><div class="exbody">${part('body', where + ' ' + id)}</div>${parts.join('')}</section>`);
+        out.push(`<section class="exercise tier-${tier}" id="${eid}" data-exid="${esc(id)}" data-tier="${tier}"${markAttr}><header><span class="tier">${tHtml(`tiers.${tier}`)}</span><span class="exid">${esc(id)}</span>${title ? `<span class="extitle">${heading(title)}</span>` : ''}</header><div class="exbody">${part('body', where + ' ' + id)}</div>${parts.join('')}</section>`);
       } else {
-        const label = {definition: 'Definition', theorem: 'Theorem', intuition: 'Intuition', note: 'Note', example: 'Worked example', mistake: 'Common mistake', warning: 'Watch out', recall: 'Recall', checklist: 'Checklist', aside: 'Aside'}[type] || type;
+        const label = BLOCKS.includes(type) ? t(`blocks.${type}`) : type;
         const body = part('body', where);
         const extraKeys = ['hint', 'answer', 'solution'].filter(k => P[k]);
         for (const k of extraKeys) {
@@ -334,11 +345,11 @@ export function renderNodes(fm, nodes, where, ctx = {}) {
           if (k === 'answer') hasAnswer = true;
           if (k === 'solution') hasSolution = true;
         }
-        const extra = extraKeys.map(k => `<details class="reveal ${k}"><summary>${k === 'solution' ? 'Solution' : k[0].toUpperCase() + k.slice(1)}</summary><div class="reveal-body">${part(k, where)}</div></details>`).join('');
+        const extra = extraKeys.map(k => `<details class="reveal ${k}"><summary>${tHtml(`page.${k}`)}</summary><div class="reveal-body">${part(k, where)}</div></details>`).join('');
         const title = arg ? `<span class="btitle">${heading(arg)}</span>` : '';
         const bid = arg ? anchor(arg, type + '-') : '';
         const idAttr = bid ? ` id="${bid}"` : '';
-        out.push(`<div class="blk blk-${type}"${idAttr}><div class="blabel"><span class="bkind">${label}</span>${title}</div><div class="bbody">${body}${extra}</div></div>`);
+        out.push(`<div class="blk blk-${type}"${idAttr}><div class="blabel"><span class="bkind">${esc(label)}</span>${title}</div><div class="bbody">${body}${extra}</div></div>`);
         const bPlain = plainText(P.body);
         if (bid && INDEXED_BLOCK_TYPES.has(type)) {
           blocks.push({type, label, id: bid, title: plainText(arg), text: bPlain});

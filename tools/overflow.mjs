@@ -1,21 +1,21 @@
 // List anything on the given pages that sticks out to the right of a phone-width (390 px) screen.
 // (KaTeX draws square roots with a very wide picture that it clips itself; those parts are skipped.)
 // usage: node tools/overflow.mjs analysis/a01-sequences [vectors/v01-vectors ...]   ("/" means the home page)
+// (--site=FOLDER and --out=FOLDER as for the build)
 // Exits with code 1 if something sticks out or a page is missing.
 import fs from 'node:fs';
 import path from 'node:path';
-import {fileURLToPath, pathToFileURL} from 'node:url';
+import {pathToFileURL} from 'node:url';
 import {chromium} from 'playwright-core';
 import {chromePath} from './chrome.mjs';
-const ROOT = fileURLToPath(new URL('..', import.meta.url));
-const names = process.argv.slice(2);
+import {DIST, otherArgs as names} from './paths.mjs';
 if (!names.length) { console.error('Give one or more page names, such as: npm run overflow -- analysis/a01-sequences'); process.exit(1); }
 const b = await chromium.launch({executablePath: chromePath()});
 const p = await b.newPage({viewport: {width: 390, height: 800}});
 let bad = 0;
 for (const pg of names) {
   const name = pg.replace(/^\/+|\/+$/g, '');
-  const file = path.join(ROOT, 'dist', name, 'index.html');
+  const file = path.join(DIST, name, 'index.html');
   if (!fs.existsSync(file)) { console.log(`${pg || '/'}: no such page in dist/ (check the name, and run npm run build first)`); bad++; continue; }
   await p.goto(pathToFileURL(file).href);
   const r = await p.evaluate(() => { const W = document.documentElement.clientWidth; const out = [];

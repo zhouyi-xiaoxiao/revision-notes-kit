@@ -6,6 +6,9 @@ A small set of tools that turns revision notes written in Markdown, with maths i
   dark themes, hidden hints and solutions, tick boxes for your progress, flashcards and a timed practice paper, and
 - one **printable A4 PDF per course**, with every solution shown.
 
+The buttons, labels and PDF covers are in English or Simplified Chinese (中文), and [other languages](#other-languages)
+can be added with one file.
+
 The site [tutorials.zhouyixiaoxiao.com](https://tutorials.zhouyixiaoxiao.com) was built with these tools.
 
 This repository holds the tools and a short example (two courses, three topic pages) that you can copy and replace
@@ -87,6 +90,8 @@ content/<course>/      one folder per course, named after the course "key"
   angle.svg            pictures used by the pages, in this folder or in folders inside it
   summary.md, checklists.md, mock.md, plan.md   optional special pages ("extras")
 assets/                stylesheet, script and icons, copied into dist/assets/
+locales/               the words of the buttons, labels and PDFs, one file per language
+examples/zh/           a small example in Chinese, with its own site.json and content/
 tools/                 the build, PDF and check scripts
 test/                  tests of the tools (npm test)
 ```
@@ -95,6 +100,7 @@ test/                  tests of the tools (npm test)
 
 | Key | What it does |
 |---|---|
+| `lang` | Language of the buttons, labels and PDFs: `en` (also if you leave it out) or `zh-Hans`. See [Other languages](#other-languages). |
 | `title`, `tagline` | Heading and sub-heading of the home page. |
 | `disclaimer` | Shown after "Unofficial." in every footer and on each PDF cover. |
 | `eyebrow` | Small line above the home page heading and on PDF covers (optional). |
@@ -151,7 +157,7 @@ Every `.md` file needs front matter, `home.md` and `index.md` included; for thos
 | `short` | Shorter name for menus, links and the course map. |
 | `slug` | The page's address: `/<course key>/<slug>/`. For topic pages use lowercase letters, two digits and words, such as `a01-sequences`. |
 | `week` | Order of topic pages, shown as "Week 1" and used by the course map and the summary. |
-| `status` | Badge on topic pages. Leave it out or use `tutorial` for "From the tutorial"; `self-study` gives "From the self-study pack"; adding `+supplement` (`tutorial+supplement`, `self-study+supplement`) adds a second badge, "+ revision supplement"; any other value, such as `revision`, shows "Written for revision". The wording is in `statusBadge` in `tools/build.mjs`. |
+| `status` | Badge on topic pages. Leave it out or use `tutorial` for "From the tutorial"; `self-study` gives "From the self-study pack"; adding `+supplement` (`tutorial+supplement`, `self-study+supplement`) adds a second badge, "+ revision supplement"; any other value, such as `revision`, shows "Written for revision". The wording is in `locales/en.json`. |
 | `lecture` | Shown as "In the lectures" (the words "Lecture notes:" are dropped). |
 | `prereqs` | Slugs of the topics this one builds on. They are listed as "Builds on" and drawn as arrows on the course map. |
 | `summary` | One-sentence description under the heading and on the course page. |
@@ -299,6 +305,59 @@ they become plain text.
 - Every page asks search engines not to index it (a `robots` meta tag and `robots.txt`). Change this in
   `tools/build.mjs` if you want your notes to be found by search engines.
 
+## Other languages
+
+### A site in Chinese
+
+Put `"lang": "zh-Hans"` in `site.json`, write the notes in Chinese and build as usual. A small example is in
+`examples/zh/`; this builds it, and writes the result to `examples/zh/dist/`:
+
+```sh
+npm run build -- --site=examples/zh
+npm run pdf -- --site=examples/zh
+npm run qa -- --site=examples/zh
+```
+
+`--site=FOLDER` works for any folder with a `site.json` and a `content/` folder in it, so several sites can share one copy
+of the kit. `--out=FOLDER` puts `dist/` and `work/` somewhere else. In such folders the build leaves a small file,
+`.revision-notes-kit`, in `dist/` and `work/print/`; if it finds files there without it, it stops and leaves them alone.
+
+The kit recognises a few things by their words. On a Chinese site these work in Chinese, and the English words still
+work too:
+
+| English | 中文 |
+|---|---|
+| `### Warm-up`, `### Standard`, `### Exam level`, `### Challenge` | `### 热身`, `### 常规` (or `标准`, `基础题`), `### 考试难度`, `### 挑战` (or `提高题`) |
+| `[3 marks]` | `[3 分]`, `（3 分）`, `【3 分】` |
+| `[Total: 10 marks]` | `[共 10 分]`, `（满分 10 分）`, `（本小题满分 10 分）`, `（总分：10 分）`, `（每小题 5 分，共 10 分）` |
+| `## Set A`, `## Set B` | `## A 卷`, `## B 卷` (or `A 组`, `A 套`, `试卷 A`) |
+| `## Week 2 — Infinite series` | `## 第 2 周 — 无穷级数`, `## 第二周：无穷级数` |
+| a paragraph with "should be able to" above a list | a paragraph with 应该能, 应该会, 应该可以, 能够： or 学习目标： above a list |
+| `lecture: "Lecture notes: Chapter 1"` | `lecture: "讲义：第 1 章"` |
+
+The words after `:::` (`::: definition`, `::: exercise warmup`), `--- hint` and the keys of the front matter
+stay in English. Question numbers are still written in Latin letters and digits, such as `CD01-W1`.
+
+A site that is not in English also treats Chinese text as Chinese: a line break inside a sentence does not leave a gap,
+`**定义：**设` is bold, question parts can be written `（1）`, `(1)` or `①`, one character is enough to search, and 极限定义
+finds 极限的定义. (To mark an equation with a star, write `（\*）`: two stars in one paragraph make the text between them
+italic.) The pages and PDFs use the Chinese fonts of the computer that shows or prints them; on Linux, install
+one first (for example the package `fonts-noto-cjk`), or the PDFs will show empty boxes.
+
+### Add a language
+
+1. Copy `locales/en.json` to a new file named after the language, such as `locales/fr.json`.
+2. Translate the texts on the right of each colon. Keep the parts in braces, such as `{n}`: the kit fills them in.
+   - `meta`: the name of the language, and the tag that goes into the pages (`fr`).
+   - `recognise`: what the kit looks for in the notes, as in the table above. Each entry is a list, so you can give several
+     ways of writing the same thing. Round, square and full-width brackets count as the same, so one of them is enough.
+   - Texts with a number can have several forms: `{"one": "{n} exercice", "other": "{n} exercices"}`. The names of the
+     forms are those of [Unicode](https://cldr.unicode.org/index/cldr-spec/plural-rules); Chinese only needs `other`.
+3. Put `"lang": "fr"` in `site.json` and build. If a text is missing, or a part in braces is lost, the build stops and
+   names it.
+
+Languages written from right to left are not catered for.
+
 ## PDFs
 
 ```sh
@@ -343,7 +402,8 @@ npm run qa
 | `npm run qa` | Opens every page of `dist/` at phone width (390 px) and desktop width (1280 px) and reports pages that fail to load, script errors, formulas that failed, pages wider than the screen and broken internal links. The full report is written to `work/qa/qa-report.json`. Run it after `npm run pdf`, otherwise the PDF links count as broken. |
 | `npm run overflow -- analysis/a01-sequences` | Lists anything on the given pages that sticks out of a phone-width screen, or prints "nothing sticks out". A page name is the course key and the slug, as in the address; `/` is the home page. The `--` passes the page names on to the script. |
 
-`npm test` checks the tools themselves; run it if you change anything in `tools/`. On GitHub, the workflow in
+`npm test` checks the tools themselves; run it if you change anything in `tools/`, `assets/` or `locales/`. Part of it opens a
+Chinese site in Chrome or Chromium, and is skipped if there is none. On GitHub, the workflow in
 `.github/workflows/ci.yml` runs the tests, the strict build and the lint on Linux, macOS and Windows for every push to
 `main` and every pull request.
 
@@ -399,7 +459,7 @@ file; put the full address in `url` if you want it printed on the PDF covers and
 
 ## Licence
 
-MIT; see [LICENSE](LICENSE). The example pages under `content/` and the example `site.json` are covered by the same
+MIT; see [LICENSE](LICENSE). The example pages under `content/` and `examples/`, and the example `site.json` files, are covered by the same
 licence. The packages installed by `npm ci` (KaTeX, markdown-it, js-yaml and Playwright) come with their own
 licences; the KaTeX stylesheet and fonts copied into `dist/` are under KaTeX's MIT licence.
 
